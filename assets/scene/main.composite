@@ -452,8 +452,8 @@
       "data": {
         "0": {
           "json": {
-            "name": "DCL Catalog",
-            "description": "Browse Decentraland wearables, try them on a live clone of your avatar, manage your outfit, and buy on the Marketplace—all in-world.",
+            "name": "DCL Dresser",
+            "description": "Browse Decentraland wearables, try them on your own avatar, mix outfits, and buy on the Marketplace—all in-world.",
             "thumbnail": "assets/images/thumbnail.jpeg",
             "categories": [],
             "author": "SDK",
