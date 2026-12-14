@@ -1,9 +1,41 @@
 ---
 name: advanced-rendering
-description: Advanced rendering features in Decentraland scenes. Use Billboard to make entities face the camera, TextShape for 3D text, advanced PBR material properties like metallic/roughness/transparency, GltfNodeModifiers for per-node visibility and material overrides in GLTF models, and VisibilityComponent to show/hide entities. Use when user wants billboards, 3D text, text labels, material effects, transparency, glow, or model node control.
+description: Advanced rendering in Decentraland scenes. Billboard (face camera), TextShape (3D world text), PBR materials (metallic, roughness, transparency, emissive glow), GltfNodeModifiers (per-node shadow/material overrides), VisibilityComponent (show/hide entities), and texture modes. Use when the user wants billboards, floating labels, 3D text, material effects, glow, transparency, or model node control. Do NOT use for screen-space UI (see build-ui) or loading 3D models (see add-3d-models).
 ---
 
 # Advanced Rendering in Decentraland
+
+## Authoring split
+
+`Billboard`, `TextShape`, `Material`, `MeshRenderer`, `GltfContainer`, `VisibilityComponent`, and `GltfNodeModifiers` are **all supported in `main-entities.ts`** — declare the visual entity (sign, label, billboard, glowing prop, model with per-node overrides) fully there with its visual components. Examples below that show `engine.addEntity()` followed by `Transform.create` + `MeshRenderer` / `Billboard` / `TextShape` are pre-`main-entities.ts` patterns — translate them by moving the entity declaration into `main-entities.ts` and keeping only runtime modifications (e.g., `VisibilityComponent.getMutable(entity).visible = false`) in `src/index.ts`.
+
+```typescript
+// Example: floating label
+// main-entities.ts
+shop_label: {
+  components: {
+    Transform: { position: { x: 8, y: 3, z: 8 } },
+    TextShape: { text: 'OPEN', fontSize: 4, textColor: { r: 1, g: 1, b: 1, a: 1 } },
+    Billboard: { billboardMode: 7 }  // BM_ALL
+  }
+}
+```
+
+## When to Use Which Rendering Feature
+
+| Need | Component | When |
+|------|-----------|------|
+| Entity faces the camera | `Billboard` | Name tags, signs, sprite-like objects |
+| Text in the 3D world | `TextShape` | Labels, signs, floating text above entities |
+| Custom material appearance | `Material.setPbrMaterial` | Metallic, rough, transparent, emissive surfaces |
+| Show/hide without removing | `VisibilityComponent` | LOD systems, toggling objects, conditional display |
+| Modify GLTF model nodes | `GltfNodeModifiers` | Override materials or shadow casting on specific mesh nodes |
+
+**Decision flow:**
+1. Need text on screen? → Use **build-ui** (React-ECS Label) instead
+2. Need text in 3D space? → `TextShape` (+ `Billboard` to face camera)
+3. Need glowing/transparent materials? → `Material.setPbrMaterial` with emissive/transparency
+4. Need to override material on a model node? → `GltfNodeModifiers` with `modifiers` array
 
 ## Billboard (Face the Camera)
 
@@ -212,22 +244,79 @@ function lodSystem() {
 engine.addSystem(lodSystem)
 ```
 
-### Per-Node Material Overrides (GltfNodeModifiers)
+### Per-Node Modifiers (GltfNodeModifiers)
 
-Override materials on specific nodes within a GLTF model without modifying the model file:
+Override material or shadow casting on specific nodes within a GLTF model. Supported in `main-entities.ts`:
 
 ```typescript
-import { GltfNode, GltfNodeState } from '@dcl/sdk/ecs'
-
-// Hide a specific node in a model
-GltfNode.create(entity, { path: 'RootNode/Armor', visible: false })
-
-// Override a node's material
-GltfNode.create(entity, {
-  path: 'RootNode/Helmet',
-  materialOverride: Material.Texture.Common({ src: 'images/custom-skin.png' })
-})
+// main-entities.ts
+armored_knight: {
+  components: {
+    Transform: { position: { x: 8, y: 0, z: 8 } },
+    GltfContainer: { src: 'models/knight.glb' },
+    GltfNodeModifiers: {
+      modifiers: [
+        {
+          path: 'RootNode/Armor',     // GLTF hierarchy path
+          castShadows: false           // disable shadows for this node
+        }
+      ]
+    }
+  }
+}
 ```
+
+**Whole-model override**: pass `path: ''` (empty string) to apply the modifier to every node in the model. Useful for re-skinning an entire model with a single material swap:
+
+```typescript
+red_team_unit: {
+  components: {
+    Transform: { position: { x: 4, y: 0, z: 8 } },
+    GltfContainer: { src: 'models/unit.glb' },
+    GltfNodeModifiers: {
+      modifiers: [
+        {
+          path: '',
+          material: {
+            material: {
+              $case: 'pbr',
+              pbr: { albedoColor: { r: 1, g: 0, b: 0, a: 1 } }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
+```
+
+### Texture Tweens (Animate Material Textures)
+
+Animate a material's texture offset/tiling over time — useful for water, lava, conveyor belts, scrolling backgrounds. Tween component is supported in `main-entities.ts`:
+
+```typescript
+// main-entities.ts — continuous texture scroll
+conveyor: {
+  components: {
+    Transform: { position: { x: 8, y: 1, z: 8 } },
+    MeshRenderer: { mesh: { $case: 'plane', plane: { uvs: [] } } },
+    Material: { material: { $case: 'pbr', pbr: { texture: { tex: { $case: 'texture', texture: { src: 'images/belt.png' } } } } } },
+    Tween: {
+      duration: 2000,
+      easingFunction: 0,  // EF_LINEAR
+      mode: {
+        $case: 'textureMoveContinuous',
+        textureMoveContinuous: { direction: { x: 1, y: 0 }, speed: 0.5 }
+        // movementType defaults to 0 = TMT_OFFSET; use 1 = TMT_TILING to scale instead
+      }
+    }
+  }
+}
+```
+
+For a finite from-to texture move, use `{ $case: 'textureMove', textureMove: { start: { x: 0, y: 0 }, end: { x: 1, y: 0 }, movementType: 0 } }` with a `duration`.
+
+Runtime helpers (in `src/index.ts`): `Tween.setTextureMove(entity, from, to, durationMs)` and `Tween.setTextureMoveContinuous(entity, direction, speed)`.
 
 ### Avatar Texture
 

@@ -1,30 +1,33 @@
 ---
 name: nft-blockchain
-description: Display NFT artwork and interact with blockchain from Decentraland scenes. Show NFTs using NftShape with frame styles, check player wallet with getPlayer, sign messages with signedFetch, interact with smart contracts using eth-connect and createEthereumProvider, and handle MANA transactions. Use when user wants NFTs, blockchain, wallet, smart contracts, Web3, or crypto.
+description: NFT display and blockchain interaction in Decentraland. NftShape (framed NFT artwork), wallet checks (getPlayer, isGuest), signedFetch (authenticated requests), smart contract interaction (eth-connect, createEthereumProvider), and RPC calls. Use when the user wants NFTs, blockchain, wallet, smart contracts, Web3, crypto, or token gating. Do NOT use for player avatar data or emotes (see player-avatar).
 ---
 
 # NFT and Blockchain in Decentraland
 
 ## Display NFT Artwork
 
-Show an NFT from Ethereum in a decorative frame:
+`NftShape` is supported in `main-entities.ts` — declare the framed NFT directly. The user can drag it around in the visual editor.
 
 ```typescript
-import { engine, Transform, NftShape, NftFrameType } from '@dcl/sdk/ecs'
-import { Vector3, Color4 } from '@dcl/sdk/math'
+// main-entities.ts
+import type { Scene } from '@dcl/sdk/scene-types'
 
-const nftFrame = engine.addEntity()
-Transform.create(nftFrame, {
-  position: Vector3.create(8, 2, 8),
-  rotation: Quaternion.fromEulerDegrees(0, 0, 0)
-})
-
-NftShape.create(nftFrame, {
-  urn: 'urn:decentraland:ethereum:erc721:0x06012c8cf97bead5deae237070f9587f8e7a266d:558536',
-  color: Color4.White(),
-  style: NftFrameType.NFT_CLASSIC
-})
+export const scene = {
+  hero_nft: {
+    components: {
+      Transform: { position: { x: 8, y: 2, z: 8 } },
+      NftShape: {
+        urn: 'urn:decentraland:ethereum:erc721:0x06012c8cf97bead5deae237070f9587f8e7a266d:558536',
+        color: { r: 1, g: 1, b: 1, a: 1 },
+        style: 0  // NftFrameType.NFT_CLASSIC — enum values are integers in the literal
+      }
+    }
+  }
+} satisfies Scene
 ```
+
+The `style` field is a numeric enum — the literal cannot reference `NftFrameType.NFT_CLASSIC` directly because the AST walker only accepts JSON-compatible expressions. Use the integer value (table below) and leave a comment.
 
 ### NFT URN Format
 
@@ -37,31 +40,33 @@ urn:decentraland:ethereum:erc721:<contractAddress>:<tokenId>
 
 ### Available Frame Styles
 
-```typescript
-NftFrameType.NFT_CLASSIC            // Simple classic frame
-NftFrameType.NFT_BAROQUE_ORNAMENT   // Ornate baroque
-NftFrameType.NFT_DIAMOND_ORNAMENT   // Diamond pattern
-NftFrameType.NFT_MINIMAL_WIDE       // Minimal wide border
-NftFrameType.NFT_MINIMAL_GREY       // Minimal grey border
-NftFrameType.NFT_BLOCKY             // Pixelated/blocky
-NftFrameType.NFT_GOLD_EDGES         // Gold edge trim
-NftFrameType.NFT_GOLD_CARVED        // Carved gold
-NftFrameType.NFT_GOLD_WIDE          // Wide gold border
-NftFrameType.NFT_GOLD_ROUNDED       // Rounded gold
-NftFrameType.NFT_METAL_MEDIUM       // Medium metal
-NftFrameType.NFT_METAL_WIDE         // Wide metal
-NftFrameType.NFT_METAL_SLIM         // Slim metal
-NftFrameType.NFT_METAL_ROUNDED      // Rounded metal
-NftFrameType.NFT_PINS               // Pinned to wall
-NftFrameType.NFT_MINIMAL_BLACK      // Minimal black
-NftFrameType.NFT_MINIMAL_WHITE      // Minimal white
-NftFrameType.NFT_TAPE               // Taped to wall
-NftFrameType.NFT_WOOD_SLIM          // Slim wood
-NftFrameType.NFT_WOOD_WIDE          // Wide wood
-NftFrameType.NFT_WOOD_TWIGS         // Twig/branch wood
-NftFrameType.NFT_CANVAS             // Canvas style
-NftFrameType.NFT_NONE               // No frame
-```
+| value | enum name | description |
+|---|---|---|
+| 0  | NFT_CLASSIC          | Simple classic frame |
+| 1  | NFT_BAROQUE_ORNAMENT | Ornate baroque |
+| 2  | NFT_DIAMOND_ORNAMENT | Diamond pattern |
+| 3  | NFT_MINIMAL_WIDE     | Minimal wide border |
+| 4  | NFT_MINIMAL_GREY     | Minimal grey border |
+| 5  | NFT_BLOCKY           | Pixelated/blocky |
+| 6  | NFT_GOLD_EDGES       | Gold edge trim |
+| 7  | NFT_GOLD_CARVED      | Carved gold |
+| 8  | NFT_GOLD_WIDE        | Wide gold border |
+| 9  | NFT_GOLD_ROUNDED     | Rounded gold |
+| 10 | NFT_METAL_MEDIUM     | Medium metal |
+| 11 | NFT_METAL_WIDE       | Wide metal |
+| 12 | NFT_METAL_SLIM       | Slim metal |
+| 13 | NFT_METAL_ROUNDED    | Rounded metal |
+| 14 | NFT_PINS             | Pinned to wall |
+| 15 | NFT_MINIMAL_BLACK    | Minimal black |
+| 16 | NFT_MINIMAL_WHITE    | Minimal white |
+| 17 | NFT_TAPE             | Taped to wall |
+| 18 | NFT_WOOD_SLIM        | Slim wood |
+| 19 | NFT_WOOD_WIDE        | Wide wood |
+| 20 | NFT_WOOD_TWIGS       | Twig/branch wood |
+| 21 | NFT_CANVAS           | Canvas style |
+| 22 | NFT_NONE             | No frame |
+
+In `src/index.ts` where enum identifiers are allowed, use `NftFrameType.NFT_CLASSIC` etc. directly.
 
 ## Check Player Wallet
 
@@ -86,20 +91,27 @@ Always check `isGuest` before attempting any blockchain interaction — guest pl
 Send authenticated requests to a backend, signed with the player's wallet:
 
 ```typescript
-import { signedFetch } from '@dcl/sdk/signed-fetch'
+import { signedFetch } from '~system/SignedFetch'
 
 executeTask(async () => {
   try {
-    const response = await signedFetch('https://example.com/api/action', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'claimReward',
-        amount: 100
-      })
+    const response = await signedFetch({
+      url: 'https://example.com/api/action',
+      init: {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'claimReward',
+          amount: 100
+        })
+      }
     })
 
-    const result = await response.json()
+    if (!response.ok) {
+      console.error('HTTP error:', response.status)
+      return
+    }
+    const result = JSON.parse(response.body)
     console.log('Result:', result)
   } catch (error) {
     console.log('Request failed:', error)
@@ -108,26 +120,6 @@ executeTask(async () => {
 ```
 
 `signedFetch` automatically includes a cryptographic signature proving the player's identity. Your backend can verify this signature to authenticate requests.
-
-## MANA Transactions
-
-```typescript
-import { manaUser } from '@dcl/sdk/ethereum'
-
-executeTask(async () => {
-  try {
-    // Check MANA balance
-    const balance = await manaUser.balance()
-    console.log('MANA balance:', balance)
-
-    // Send MANA to another address
-    const result = await manaUser.send('0x123...abc', 100) // 100 MANA
-    console.log('MANA sent:', result)
-  } catch (error) {
-    console.log('MANA transaction failed:', error)
-  }
-})
-```
 
 ## Smart Contract Interaction
 

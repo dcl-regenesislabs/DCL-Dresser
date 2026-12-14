@@ -1,6 +1,6 @@
 ---
 name: scene-runtime
-description: Scene runtime APIs — async tasks, HTTP fetch, WebSockets, realm/scene info, timers, restricted actions, portable experiences, testing framework
+description: Cross-cutting runtime APIs for Decentraland SDK7 scenes. Use when the user needs async operations (executeTask), HTTP requests (fetch, signedFetch), WebSocket connections, timers, realm/scene detection, restricted actions (movePlayerTo, teleportTo, triggerEmote, openExternalUrl), portable experiences, or the testing framework. Do NOT use for UI (see build-ui), multiplayer sync (see multiplayer-sync), or avatar/player data (see player-avatar).
 ---
 
 # Scene Runtime APIs
@@ -75,7 +75,7 @@ executeTask(async () => {
 ## World Time
 
 ```typescript
-import { getWorldTime } from '~system/EnvironmentApi'
+import { getWorldTime } from '~system/Runtime'
 
 executeTask(async () => {
   const { seconds } = await getWorldTime({})
@@ -153,12 +153,16 @@ changeRealm({ realm: 'other-realm.dcl.eth', message: 'Join this realm?' })
 
 ## Timers
 
-**setTimeout / setInterval** are supported via the QuickJS runtime polyfill:
+**Use the `timers` API from `@dcl/sdk/ecs`**, not the global `setTimeout`/`setInterval`. The globals are not reliable in the QuickJS runtime.
 
 ```typescript
-setTimeout(() => console.log('delayed'), 2000)
-const id = setInterval(() => console.log('tick'), 1000)
-clearInterval(id)
+import { timers } from '@dcl/sdk/ecs'
+
+const t = timers.setTimeout(() => console.log('delayed'), 2000)
+timers.clearTimeout(t)
+
+const id = timers.setInterval(() => console.log('tick'), 1000)
+timers.clearInterval(id)
 ```
 
 **System-based timers** (recommended for game logic — synchronized with the frame loop):
@@ -251,7 +255,9 @@ npx @dcl/sdk-commands test
 
 - Always wrap async code in `executeTask()` — bare promises will be silently dropped
 - Use `signedFetch` (not plain `fetch`) when your backend needs to verify the player's identity
-- Prefer system-based timers over `setTimeout`/`setInterval` for game logic — they stay in sync with the frame loop
+- Prefer system-based timers over `timers.setTimeout`/`timers.setInterval` for game logic — they stay in sync with the frame loop. Use `timers.*` for one-shot scheduled actions (auto-close door, delayed sound, etc.).
 - Check `realm.realmInfo?.isPreview` to detect preview mode and enable debug features
 - Use `readFile()` for data files (JSON configs, level data) deployed alongside the scene
 - `removeEntityWithChildren()` is essential when cleaning up complex entity hierarchies
+
+For complete executeTask patterns, all RestrictedActions, realm detection, and portable experiences, see `{baseDir}/references/runtime-apis.md`.

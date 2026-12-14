@@ -1,112 +1,100 @@
-import { MarketplaceItem, WearableCategory } from './types'
+import { CatalogItem, WearableCategory, Worn } from './types'
 
-const BASE_URL = 'https://marketplace-api.decentraland.org/v1'
-// The DCL peer lambda endpoint returns a direct image/png for any collection URN.
-// wearable-preview.decentraland.org returns HTML (a 3D viewer), NOT an image.
-const PEER_THUMBNAIL = 'https://peer.decentraland.org/lambdas/collections/contents'
+const CATALOG_URL = 'https://marketplace-api.decentraland.org/v2/catalog'
+const PEER = 'https://peer.decentraland.org/lambdas/collections'
 
-export function getThumbnailUrl(urn: string): string {
-  // URN must NOT be percent-encoded — the peer endpoint expects raw colon-separated URN
-  return `${PEER_THUMBNAIL}/${urn}/thumbnail`
+export const MARKETPLACE_WEB = 'https://decentraland.org/marketplace'
+
+export type SortOption = 'newest' | 'cheapest' | 'recently_sold'
+
+export interface CatalogQuery {
+  category: WearableCategory
+  page: number
+  pageSize: number
+  search: string
+  sort: SortOption
+  onSaleOnly: boolean
 }
 
-export type SortOption = 'newest' | 'name_asc' | 'name_desc'
+export function thumbnailUrl(urn: string): string {
+  // The peer endpoint expects the raw URN, not percent-encoded.
+  return `${PEER}/contents/${urn}/thumbnail`
+}
 
-export async function fetchWearables(
-  category: WearableCategory,
-  page: number,
-  searchQuery = '',
-  filter: 'all' | 'featured' = 'all',
-  pageSize = 10,
-  sort: SortOption = 'newest'
-): Promise<{ items: MarketplaceItem[]; total: number }> {
-  const skip = page * pageSize
+/** Owned NFTs carry a token id after the item URN. Metadata is keyed by the item URN. */
+export function itemUrn(urn: string): string {
+  const parts = urn.split(':')
+  if (parts[3] === 'collections-v2' && parts.length > 6) return parts.slice(0, 6).join(':')
+  return urn
+}
 
-  let url = `${BASE_URL}/items?category=wearable&wearableCategory=${category}&first=${pageSize}&skip=${skip}`
-  if (searchQuery.trim()) {
-    url += `&search=${encodeURIComponent(searchQuery.trim())}`
-  }
-  if (filter === 'featured') {
-    url += `&isSoldOut=false`
-  }
-  // 'newest' uses the API's own sort; name sorts both request &sortBy=name
-  // (server groups pages by name order) — client-side re-sort handles direction
-  if (sort === 'newest') {
-    url += `&sortBy=newest`
-  } else {
-    url += `&sortBy=name`
-  }
+/** Prices come in wei. Items that are not listed report a huge placeholder number. */
+function toMana(wei: string | undefined, isOnSale: boolean): number | null {
+  if (!isOnSale || wei === undefined) return null
+  const mana = Number(wei) / 1e18
+  return mana < 1e15 ? mana : null
+}
 
+export async function fetchCatalog(query: CatalogQuery): Promise<{ items: CatalogItem[]; total: number }> {
+  let url =
+    `${CATALOG_URL}?category=wearable&wearableCategory=${query.category}` +
+    `&first=${query.pageSize}&skip=${query.page * query.pageSize}&sortBy=${query.sort}`
+  if (query.search) url += `&search=${encodeURIComponent(query.search)}`
+  // Sorting by price only makes sense for items that have one
+  if (query.onSaleOnly || query.sort === 'cheapest') url += '&isOnSale=true'
+
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`Marketplace returned HTTP ${response.status}`)
+  const json = await response.json()
+
+  const items: CatalogItem[] = (json.data ?? []).map((raw: any) => ({
+    urn: raw.urn,
+    name: raw.name ?? 'Unknown',
+    category: raw.data?.wearable?.category ?? query.category,
+    marketPath: raw.url,
+    thumbnail: raw.thumbnail ?? thumbnailUrl(raw.urn),
+    rarity: raw.rarity ?? 'common',
+    price: toMana(raw.minPrice ?? raw.price, !!raw.isOnSale),
+    bodyShapes: raw.data?.wearable?.bodyShapes ?? []
+  }))
+
+  return { items, total: json.total ?? items.length }
+}
+
+type Meta = { name: string; category: string }
+const metadataCache = new Map<string, Meta>()
+/** One request per URN, shared by everyone asking for it, including URNs that turn out to be unknown */
+const requests = new Map<string, Promise<void>>()
+
+async function loadMetadata(urns: string[]): Promise<void> {
   try {
-    const response = await fetch(url)
-    if (!response.ok) {
-      console.error(`[marketplaceApi] HTTP ${response.status} for ${url}`)
-      return { items: [], total: 0 }
-    }
+    const response = await fetch(`${PEER}/wearables?${urns.map((u) => `wearableId=${u}`).join('&')}`)
     const json = await response.json()
-    // API returns { ok: true, data: { results: [...], total: N } }
-    // but older versions returned { data: [...], total: N } — handle both
-    const bodyData = json.data
-    const raw: any[] = Array.isArray(bodyData) ? bodyData : (bodyData?.results ?? [])
-    const total: number = Array.isArray(bodyData) ? (json.total ?? 0) : (bodyData?.total ?? json.total ?? 0)
-    console.log(`[marketplaceApi] ${category} page ${page}: ${raw.length} items / ${total} total`)
-    const items: MarketplaceItem[] = raw.map((item: any) => {
-      const urn: string = item.urn ?? ''
-      // API field is `thumbnail`, not `image`.  It returns a direct image/png URL
-      // from peer.decentraland.org.  Fall back to building the URL from the URN.
-      const thumbnail: string = item.thumbnail
-        ? item.thumbnail
-        : urn ? getThumbnailUrl(urn) : ''
-      return {
-        id: item.id ?? '',
-        name: item.name ?? 'Unknown',
-        price: item.price ?? '0',
-        image: thumbnail,
-        urn,
-        category: (item.data?.wearable?.category ?? category) as WearableCategory,
-        rarity: item.rarity ?? 'common',
-        contractAddress: item.contractAddress ?? '',
-        itemId: item.itemId ?? ''
-      }
-    })
-    return { items, total }
-  } catch (err) {
-    console.error('[marketplaceApi] fetchWearables failed:', err)
-    return { items: [], total: 0 }
+    for (const w of json.wearables ?? []) {
+      const english = w.i18n?.find((t: any) => t.code === 'en')?.text
+      metadataCache.set(String(w.id).toLowerCase(), { name: english ?? w.name, category: w.data?.category })
+    }
+  } catch (error) {
+    console.error('[catalog] could not load wearable details', error)
+    for (const urn of urns) requests.delete(urn.toLowerCase())
   }
 }
 
-const CHUNK_SIZE = 100
+/** Fills in names and categories for wearables we only know by URN. */
+export async function describeWearables(items: Worn[]): Promise<void> {
+  const urns = items.map((i) => itemUrn(i.urn))
+  const unrequested = urns.filter((urn) => !requests.has(urn.toLowerCase()))
 
-/** Fetches all wearables for a category (in chunks), for client-side sort + pagination. */
-/** When searchQuery is set, fetches full category then filters by name client-side so search matches all names. */
-export async function fetchAllWearables(
-  category: WearableCategory,
-  searchQuery = '',
-  filter: 'all' | 'featured' = 'all',
-  sort: SortOption = 'newest'
-): Promise<{ items: MarketplaceItem[]; total: number }> {
-  // Don't send search to API: we fetch everything then filter by name so "alien" matches every item with "alien" in the name
-  const first = await fetchWearables(category, 0, '', filter, CHUNK_SIZE, 'newest')
-  const total = first.total
-  const all: MarketplaceItem[] = [...first.items]
-  if (total > CHUNK_SIZE) {
-    const numChunks = Math.ceil(total / CHUNK_SIZE)
-    for (let page = 1; page < numChunks; page++) {
-      const next = await fetchWearables(category, page, '', filter, CHUNK_SIZE, 'newest')
-      all.push(...next.items)
-    }
+  if (unrequested.length > 0) {
+    const request = loadMetadata(unrequested)
+    for (const urn of unrequested) requests.set(urn.toLowerCase(), request)
   }
-  const query = searchQuery.trim().toLowerCase()
-  const filtered = query
-    ? all.filter((item) => item.name.toLowerCase().includes(query))
-    : all
-  const cmp = (a: MarketplaceItem, b: MarketplaceItem) =>
-    a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
-  if (sort === 'name_asc') {
-    filtered.sort(cmp)
-  } else if (sort === 'name_desc') {
-    filtered.sort((a, b) => cmp(b, a))
+  await Promise.all(urns.map((urn) => requests.get(urn.toLowerCase())))
+
+  for (const item of items) {
+    const meta = metadataCache.get(itemUrn(item.urn).toLowerCase())
+    if (!meta) continue
+    item.name = meta.name
+    item.category = meta.category
   }
-  return { items: filtered, total: filtered.length }
 }

@@ -1,140 +1,108 @@
 import ReactEcs, { ReactEcsRenderer, UiEntity } from '@dcl/sdk/react-ecs'
-import { catalogState, selectCategory, goBackToCategories, hideCatalog, toggleOutfitPanel } from './catalogUI'
-import { CategoryScreen } from './ui/CategoryScreen'
-import { ItemBrowserScreen } from './ui/ItemBrowserScreen'
-import { TopHud } from './ui/TopHud'
-import { OutfitPanel } from './ui/OutfitPanel'
-import { CategoryDef, SlotEntry, BaseWearableEntry, WearableCategory } from './types'
+import { engine, InputModifier } from '@dcl/sdk/ecs'
+import { catalog, CATEGORY_GROUPS, selectGroup } from './catalog'
+import { setMirror } from './mirrorCamera'
+import { AvatarColumn } from './ui/AvatarColumn'
+import { BodyTab } from './ui/BodyTab'
+import { CatalogTab, SearchBox } from './ui/CatalogTab'
+import { EmotesTab } from './ui/EmotesTab'
+import { PlayersTab } from './ui/PlayersTab'
+import { SavedTab } from './ui/SavedTab'
+import { BROWSER, Btn, COLORS, Row, Tab } from './ui/theme'
 
-// ─── Callbacks wired from index.ts ────────────────────────────────────────────
-let onResetOutfitCallback: (() => void) | null = null
-let getCurrentWearables: (() => string[]) | null = null
+/** Tabs after the catalog's own category groups */
+const EXTRA_TABS = [
+  { label: 'Body', view: BodyTab },
+  { label: 'Emotes', view: EmotesTab },
+  { label: 'Outfits', view: SavedTab },
+  { label: 'Players', view: PlayersTab }
+]
 
-// Outfit-panel callbacks
-let getOutfitSlots: (() => SlotEntry[]) | null = null
-let getBaseWearablesCb: (() => BaseWearableEntry[]) | null = null
-let onToggleVisibilityCb: ((urn: string, isCurrentlyHidden: boolean) => void) | null = null
-let onRemoveWearableCb: ((category: WearableCategory) => void) | null = null
-let onResetAllCb: (() => void) | null = null
+let open = false
+/** Index into EXTRA_TABS, or -1 while browsing the catalog */
+let extra = -1
 
-export function setUiCallbacks(
-  onReset: () => void,
-  getWearables: () => string[]
-): void {
-  onResetOutfitCallback = onReset
-  getCurrentWearables = getWearables
-}
-
-export function setOutfitPanelCallbacks(
-  getSlots: () => SlotEntry[],
-  getBase: () => BaseWearableEntry[],
-  onToggle: (urn: string, isCurrentlyHidden: boolean) => void,
-  onRemove: (category: WearableCategory) => void,
-  onResetAll: () => void
-): void {
-  getOutfitSlots = getSlots
-  getBaseWearablesCb = getBase
-  onToggleVisibilityCb = onToggle
-  onRemoveWearableCb = onRemove
-  onResetAllCb = onResetAll
-}
-
-// ─── Catalog panel (centered popup) ───────────────────────────────────────────
-const CatalogPanelInner = (): ReactEcs.JSX.Element => {
-  const currentWearables = getCurrentWearables?.() ?? []
-
-  return (
-    // Full-screen flex centering container (no dimmed backdrop)
-    <UiEntity
-      uiTransform={{
-        positionType: 'absolute',
-        position: { top: 0, left: 0 },
-        width: '100%',
-        height: '100%',
-        justifyContent: 'center',
-        alignItems: 'center'
-      }}
-    >
-      {/* Actual popup panel — fixed size, centered (~1.2x scale) */}
-      <UiEntity
-        uiTransform={{
-          width: 1248,
-          height: 792,
-          flexDirection: 'column'
-        }}
-        uiBackground={{ color: { r: 0.05, g: 0.03, b: 0.12, a: 0.97 } }}
-      >
-        {catalogState.screen === 'categories' ? (
-          <CategoryScreen
-            onSelectCategory={(cat: CategoryDef) => selectCategory(cat.value, cat.label)}
-            onReset={() => onResetOutfitCallback?.()}
-            onClose={() => hideCatalog()}
-          />
-        ) : (
-          <ItemBrowserScreen
-            onBack={() => goBackToCategories()}
-            onReset={() => onResetOutfitCallback?.()}
-            onClose={() => hideCatalog()}
-            currentWearables={currentWearables}
-          />
-        )}
-      </UiEntity>
-    </UiEntity>
-  )
-}
-
-// ─── Root UI (composes all overlays) ──────────────────────────────────────────
-const RootUi = (): ReactEcs.JSX.Element => {
-  const slots = getOutfitSlots?.() ?? []
-  const baseWearables = getBaseWearablesCb?.() ?? []
-
-  return (
-    <UiEntity
-      uiTransform={{
-        positionType: 'absolute',
-        position: { top: 0, left: 0 },
-        width: '100%',
-        height: '100%'
-      }}
-    >
-      {/* HUD buttons — always visible at top-center */}
-      <TopHud />
-
-      {/* Catalog browser — horizontal panel at bottom, shown when visible */}
-      {catalogState.visible && <CatalogPanelInner />}
-
-      {/* Outfit panel — centered popup with backdrop, shown when outfitPanelVisible */}
-      {catalogState.outfitPanelVisible && (
-        <UiEntity
-          uiTransform={{
-            positionType: 'absolute',
-            position: { top: 0, left: 0 },
-            width: '100%',
-            height: '100%',
-            justifyContent: 'center',
-            alignItems: 'center'
-          }}
-        >
-          <OutfitPanel
-            slots={slots}
-            baseWearables={baseWearables}
-            onToggleVisibility={(urn, hidden) => onToggleVisibilityCb?.(urn, hidden)}
-            onRemove={(cat) => onRemoveWearableCb?.(cat)}
-            onResetAll={() => onResetAllCb?.()}
-            onClose={() => toggleOutfitPanel()}
-          />
-        </UiEntity>
-      )}
-    </UiEntity>
-  )
-}
-
-// ─── Setup ────────────────────────────────────────────────────────────────────
-export function setupUi(): void {
-  console.log('[DCL Catalog] setupUi: setting UI renderer')
-  ReactEcsRenderer.setUiRenderer(RootUi, {
-    virtualWidth: 1920,
-    virtualHeight: 1080
+/** Keeps the player in place while they edit, so the camera stays on them. Emotes still work. */
+function lockMovement(locked: boolean): void {
+  if (!locked) {
+    InputModifier.deleteFrom(engine.PlayerEntity)
+    return
+  }
+  InputModifier.createOrReplace(engine.PlayerEntity, {
+    mode: InputModifier.Mode.Standard({
+      disableWalk: true,
+      disableJog: true,
+      disableRun: true,
+      disableJump: true,
+      disableDoubleJump: true,
+      disableGliding: true
+    })
   })
-  console.log('[DCL Catalog] setupUi: done')
+}
+
+function setOpen(value: boolean): void {
+  open = value
+  lockMovement(value)
+  setMirror(value)
+}
+
+function Browser() {
+  const View = extra === -1 ? CatalogTab : EXTRA_TABS[extra].view
+  return (
+    <UiEntity
+      uiTransform={{
+        positionType: 'absolute',
+        position: { top: BROWSER.top, bottom: BROWSER.bottom, left: BROWSER.left, right: BROWSER.right },
+        padding: 18,
+        flexDirection: 'column',
+        borderRadius: 20,
+        pointerFilter: 'block'
+      }}
+      uiBackground={{ color: COLORS.panel }}
+    >
+      <Row height={56}>
+        <SearchBox />
+        <UiEntity uiTransform={{ margin: { left: 10 } }}>
+          <Btn id="close" label="X" width={48} height={48} fontSize={22} onClick={() => setOpen(false)} />
+        </UiEntity>
+      </Row>
+      <Row height={52}>
+        {CATEGORY_GROUPS.map((group, index) => (
+          <Tab key={group.label} id={`group-${group.label}`} label={group.label}
+            active={extra === -1 && catalog.group === index}
+            onClick={() => {
+              extra = -1
+              selectGroup(index)
+            }} />
+        ))}
+        {EXTRA_TABS.map((tab, index) => (
+          <Tab key={tab.label} id={`tab-${tab.label}`} label={tab.label} active={extra === index}
+            onClick={() => {
+              extra = index
+            }} />
+        ))}
+      </Row>
+      <View />
+    </UiEntity>
+  )
+}
+
+function Root() {
+  return (
+    <UiEntity uiTransform={{ width: '100%', height: '100%' }}>
+      {open ? <AvatarColumn /> : null}
+      {open ? <Browser /> : null}
+      {!open ? (
+        <UiEntity uiTransform={{ positionType: 'absolute', position: { bottom: 40 }, width: '100%', justifyContent: 'center' }}>
+          <Btn id="open" label="Open Avatar Creator" width={300} height={64} fontSize={22} active
+            onClick={() => setOpen(true)} />
+        </UiEntity>
+      ) : null}
+    </UiEntity>
+  )
+}
+
+export function setupUi(): void {
+  ReactEcsRenderer.setUiRenderer(Root, { virtualWidth: 1920, virtualHeight: 1080 })
+
 }
