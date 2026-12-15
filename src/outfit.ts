@@ -18,6 +18,68 @@ let modified = false
 const saved: Look[] = []
 const listeners: Array<() => void> = []
 
+/** Earlier outfits, so edits can be undone and redone */
+interface Snapshot {
+  look: Look
+  modified: boolean
+}
+const undoStack: Snapshot[] = []
+const redoStack: Snapshot[] = []
+const MAX_HISTORY = 30
+/** While true the avatar shows the profile outfit, for comparing before and after */
+let comparing = false
+
+function snapshot(): Snapshot | null {
+  return current ? { look: copyLook(current), modified } : null
+}
+
+/** Call before changing the outfit */
+function remember(): void {
+  const before = snapshot()
+  if (!before) return
+  undoStack.push(before)
+  if (undoStack.length > MAX_HISTORY) undoStack.shift()
+  redoStack.length = 0
+}
+
+function restore(from: Snapshot[], to: Snapshot[]): void {
+  const target = from.pop()
+  const now = snapshot()
+  if (!target || !now) return
+  to.push(now)
+  current = copyLook(target.look)
+  modified = target.modified
+  void describeWearables(current.items)
+  apply()
+}
+
+export function undo(): void {
+  restore(undoStack, redoStack)
+}
+
+export function redo(): void {
+  restore(redoStack, undoStack)
+}
+
+export function canUndo(): boolean {
+  return undoStack.length > 0
+}
+
+export function canRedo(): boolean {
+  return redoStack.length > 0
+}
+
+export function isComparing(): boolean {
+  return comparing
+}
+
+/** Switches between the outfit being built and the player's own, to compare them */
+export function toggleCompare(): void {
+  if (!modified) return
+  comparing = !comparing
+  apply()
+}
+
 export function getLook(): Look | null {
   return current
 }
@@ -80,7 +142,7 @@ export function setupOutfit(): void {
 
 function apply(): void {
   if (!current) return
-  if (!modified) {
+  if (!modified || comparing) {
     AvatarShape.deleteFrom(engine.PlayerEntity)
   } else {
     writeAvatarShape(engine.PlayerEntity, current)
@@ -103,6 +165,8 @@ export function writeAvatarShape(entity: Entity, look: Look): void {
 
 function change(edit: (look: Look) => void): void {
   if (!current) return
+  remember()
+  comparing = false
   edit(current)
   modified = true
   apply()
@@ -144,6 +208,8 @@ export function setColor(part: 'skinColor' | 'hairColor' | 'eyeColor', color: RG
 
 export function resetToProfile(): void {
   if (!profile) return
+  remember()
+  comparing = false
   current = copyLook(profile)
   modified = false
   void describeWearables(current.items)
@@ -151,6 +217,8 @@ export function resetToProfile(): void {
 }
 
 export function wearLook(look: Look): void {
+  remember()
+  comparing = false
   current = copyLook(look)
   modified = true
   void describeWearables(current.items)

@@ -1,7 +1,6 @@
 import ReactEcs, { UiEntity } from '@dcl/sdk/react-ecs'
-import { executeTask } from '@dcl/sdk/ecs'
-import { triggerEmote } from '~system/RestrictedActions'
-import { Btn, Text } from './theme'
+import { playEmote, playingEmote } from '../emotes'
+import { Btn } from './theme'
 
 const EMOTES: Array<[string, string]> = [
   ['wave', 'Wave'], ['clap', 'Clap'], ['dance', 'Dance'], ['disco', 'Disco'],
@@ -10,20 +9,14 @@ const EMOTES: Array<[string, string]> = [
   ['money', 'Money'], ['shrug', 'Shrug'], ['dab', 'Dab'], ['headexplode', 'Mind blown']
 ]
 
-export function EmotesTab() {
+/** The emotes every avatar has */
+export function BasicEmotes() {
   return (
-    <UiEntity uiTransform={{ width: '100%', flexGrow: 1, flexDirection: 'column' }}>
-      <Text value="Pose your avatar" muted height={44} />
-      <UiEntity uiTransform={{ width: '100%', flexDirection: 'row', flexWrap: 'wrap' }}>
-        {EMOTES.map(([id, label]) => (
-          <Btn key={id} id={`emote-${id}`} label={label} width={160} height={90} fontSize={18}
-            onClick={() => {
-              executeTask(async () => {
-                await triggerEmote({ predefinedEmote: id })
-              })
-            }} />
-        ))}
-      </UiEntity>
+    <UiEntity uiTransform={{ width: '100%', flexDirection: 'row', flexWrap: 'wrap' }}>
+      {EMOTES.map(([id, label]) => (
+        <Btn key={id} id={`emote-${id}`} label={label} width={160} height={90} fontSize={18}
+          active={playingEmote() === id} onClick={() => playEmote(id, { name: label })} />
+      ))}
     </UiEntity>
   )
 }

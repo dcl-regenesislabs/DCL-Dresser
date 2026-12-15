@@ -40,11 +40,19 @@ export interface Look {
   eyeColor: RGB
 }
 
+/** A Marketplace listing: a wearable or an emote. */
 export interface CatalogItem extends Worn {
-  category: WearableCategory
+  kind: 'wearable' | 'emote'
+  /** Wallet address of whoever published it */
+  creator?: string
+  category: string
+  /** True for emotes that repeat until stopped */
+  loop?: boolean
   thumbnail: string
   rarity: string
   /** Price in MANA, or null when the item is not for sale. */
   price: number | null
+  /** What it costs in Marketplace Credits, when the creator is still selling it (Credits only work on those) */
+  creditPrice: number | null
   bodyShapes: string[]
 }
