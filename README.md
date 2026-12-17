@@ -1,12 +1,28 @@
 # DCL Dresser
 
-**An in-world avatar creator for Decentraland.** Browse Marketplace wearables, try them on your own avatar, mix outfits, copy other players' looks, and jump to the Marketplace to buy.
+**An in-world avatar creator for Decentraland.** Browse Marketplace wearables, try them on your own avatar, mix outfits, copy other players' looks, and jump to the Marketplace to buy. Around the editor is a small fashion city with themed streets and a daily outfit challenge.
 
 ![Avatar Creator: try on anything](assets/images/thumbnail.jpeg)
 
 Built with Decentraland SDK7. Your avatar stands in a frame on the left, with a tabbed item browser on the right.
 
 ## Features
+
+### The city
+
+- **Daily outfit challenge:** a new theme every day (21 in rotation, changing at midnight UTC). Put your outfit on a pedestal in the square, vote for other players' outfits and climb the leaderboard. Votes are counted on Decentraland's Multiplayer Server
+- **Of the day:** spotlights for the creator, wearable and emote of the day
+- **Four themed streets**, each with its own mannequins:
+  - **Old but Gold:** wearables from Decentraland's early years
+  - **Trending:** what people are buying now
+  - **Fresh:** the newest mints
+  - **Emote Street:** avatars performing Marketplace emotes (emotes with sound only play when you are close)
+- **Outfit panels:** click a mannequin to see what it wears. Try the whole look or a single item, open an item in the Avatar Creator, or go to its Marketplace page
+- **Street life:** NPCs walk the streets and sit on the benches, dressed for their street. Click one to copy their look
+- **Conversations:** pairs of NPCs chat about their street when you walk up to them. There are over 100 conversations
+- **Music** with an on/off switch
+
+### The Avatar Creator
 
 - **Home screen:** a rotating trending spotlight, round category shortcuts, and shelves of most bought wearables, popular emotes and top creators
 - **Featured:** trending items, this month's most bought wearables and emotes, the collections behind them, and just listed collections
@@ -31,7 +47,8 @@ Built with Decentraland SDK7. Your avatar stands in a frame on the left, with a 
 - **Emotes tab:** play Marketplace emotes and the built-in ones on your avatar
 - **Outfits tab:** save up to 6 looks and switch between them
 - **Players tab:** see what others in the scene are wearing and copy a look
-- **Buy:** worn items and playing emotes that are for sale get a button that opens their Marketplace page
+- **Buy or View:** items that are for sale get a Buy button that opens their Marketplace page, and items that aren't get a View button
+- **Your balance:** the MANA you have (Ethereum and Polygon together) is shown above your avatar
 - **Reset** returns you to your profile outfit at any time
 
 ## How try-on works
@@ -66,7 +83,7 @@ npm install
 npm run start
 ```
 
-`npm run start` launches a local preview in the Decentraland desktop client. Once in the scene, press **Open Avatar Creator** at the bottom of the screen. Walking and jumping are disabled while the editor is open, so the camera stays on you.
+`npm run start` launches a local preview in the Decentraland desktop client, with a local Multiplayer Server for the daily challenge. Once in the scene, press **Open Avatar Creator** at the bottom of the screen. Walking and jumping are disabled while the editor is open, so the camera stays on you.
 
 ## Deploying
 
@@ -76,11 +93,19 @@ The scene covers **32×32 parcels** (`scene.json`). Before deploying your own co
 npm run deploy
 ```
 
+The daily challenge needs Decentraland's **Multiplayer Server** (`authoritativeMultiplayer` in `scene.json`), so the scene uses a preview build of the SDK. `@dcl/ecs` is pinned to that same version in `package.json`: without the pin an older copy gets installed at the top level and publishing fails.
+
 ## Project structure
 
 ```
 src/
 ├── index.ts            # Entry point
+├── vote/               # Daily challenge: themes, pedestals, voting, leaderboard, server
+├── streetLife.ts       # Mannequins, walkers and people on benches
+├── chatter.ts          # NPC conversations
+├── emoteStreet.ts      # The avatars on Emote Street
+├── spotlights.ts       # Creator, wearable and emote of the day
+├── balance.ts          # The player's MANA balance
 ├── outfit.ts           # The local player's look: wear, remove, recolor, save, reset
 ├── sharedLooks.ts      # Syncs looks between players
 ├── emotes.ts           # Plays and stops emotes
@@ -95,7 +120,7 @@ src/
 ├── types.ts
 ├── ui.tsx              # UI root, tabs, movement lock
 └── ui/
-    ├── AvatarColumn.tsx    # Avatar frame, camera controls, worn items
+    ├── AvatarColumn.tsx    # Avatar frame, tool rail, balance, worn items
     ├── HomeTab.tsx         # Spotlight, shortcuts and shelves
     ├── CatalogTab.tsx      # Categories, sorting, filters
     ├── ShopTab.tsx         # Featured, collections, creator stores
@@ -120,6 +145,8 @@ The UI is React-ECS, designed on a 1920×1080 virtual canvas.
 | Items per page | `PAGE_SIZE` in `src/catalog.ts` |
 | Skin, hair and eye swatches | `src/ui/BodyTab.tsx` |
 | Built-in emote buttons | `src/ui/EmotesTab.tsx` |
+| Daily challenge themes | `CHALLENGES` in `src/vote/challenges.ts` |
+| NPC conversations | `DIALOGS` in `src/chatter.ts` |
 | Colors and layout | `src/ui/theme.tsx` |
 | Scene title, parcels, spawn, permissions | `scene.json` |
 
@@ -127,6 +154,7 @@ The UI is React-ECS, designed on a 1920×1080 virtual canvas.
 
 - `https://marketplace-api.decentraland.org` for listings, collections, trending items and creator rankings
 - `https://peer.decentraland.org` for thumbnails, wearable and profile names, and creator store settings
+- `https://rpc.decentraland.org` for the player's MANA balance
 
 ## Known limitations
 
@@ -135,4 +163,5 @@ The UI is React-ECS, designed on a 1920×1080 virtual canvas.
 - Favorites and saved outfits last only for your visit. Keeping them longer needs a server.
 - Items made for only one body shape are dimmed and can't be worn on the other.
 - At least one wearable always stays on, because an empty list means "use the profile outfit".
+- The Credits balance can't be shown. Decentraland's servers reject requests signed by a scene.
 - Trying an item on does not mean you own it. It is a preview inside this scene.

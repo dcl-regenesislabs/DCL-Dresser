@@ -6,7 +6,9 @@ import { isCloseUp, rotateMirror, toggleCloseUp } from '../mirrorCamera'
 import { canRedo, canUndo, getLook, isComparing, isModified, redo, removeItem, resetToProfile, saveCurrentLook, toggleCompare, undo } from '../outfit'
 import { randomLook, rolling } from '../random'
 import { setPhotoMode, shareOnX } from '../share'
+import { balance, refreshBalance } from '../balance'
 import { BuyList, PriceBar } from './OutfitPrice'
+import { Coin, amount } from './Price'
 import { Btn, COLORS, FRAME, hoverEvents, isHovered } from './theme'
 
 function WornStrip() {
@@ -50,6 +52,77 @@ function WornStrip() {
   )
 }
 
+const RAIL = { width: 104, gap: 10 }
+
+function Tool(props: { id: string; label: string; active?: boolean; disabled?: boolean; onClick: () => void }) {
+  return <Btn {...props} width={RAIL.width - 16} height={38} fontSize={14} />
+}
+
+function Divider() {
+  return <UiEntity uiTransform={{ width: RAIL.width - 40, height: 2, margin: { top: 6, bottom: 6 }, flexShrink: 0 }} uiBackground={{ color: COLORS.line }} />
+}
+
+/** Every avatar control, beside the frame so nothing covers the avatar */
+function ToolRail() {
+  return (
+    <UiEntity
+      uiTransform={{
+        positionType: 'absolute',
+        position: { left: FRAME.left - RAIL.width - RAIL.gap, top: FRAME.top },
+        width: RAIL.width,
+        padding: { top: 6, bottom: 6, left: 5, right: 5 },
+        flexDirection: 'column',
+        alignItems: 'center',
+        borderRadius: 16,
+        pointerFilter: 'block'
+      }}
+      uiBackground={{ color: COLORS.panel }}
+    >
+      <Tool id="rotate-left" label="< Turn" onClick={() => rotateMirror(-45)} />
+      <Tool id="rotate-right" label="Turn >" onClick={() => rotateMirror(45)} />
+      <Tool id="close-up" label={isCloseUp() ? 'Body' : 'Face'} active={isCloseUp()} onClick={toggleCloseUp} />
+      <Divider />
+      <Tool id="undo" label="Undo" disabled={!canUndo()} onClick={undo} />
+      <Tool id="redo" label="Redo" disabled={!canRedo()} onClick={redo} />
+      <Tool id="compare" label={isComparing() ? 'After' : 'Before'} active={isComparing()} disabled={!isModified()} onClick={toggleCompare} />
+      <Tool id="random" label={rolling ? '...' : 'Random'} onClick={randomLook} />
+      <Tool id="reset" label="Reset" disabled={!isModified()} onClick={resetToProfile} />
+      <Divider />
+      <Tool id="photo" label="Photo" onClick={() => setPhotoMode(true)} />
+      <Tool id="share-x" label="Share" onClick={shareOnX} />
+    </UiEntity>
+  )
+}
+
+/** What the player has to spend */
+function Wallet() {
+  refreshBalance()
+  if (balance.mana === null) return null
+  return (
+    <UiEntity
+      uiTransform={{
+        positionType: 'absolute',
+        position: { left: FRAME.left, top: FRAME.top - 54 },
+        width: FRAME.width,
+        height: 44,
+        padding: { left: 14, right: 6 },
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: 12,
+        pointerFilter: 'block'
+      }}
+      uiBackground={{ color: COLORS.panel }}
+    >
+      <UiEntity
+        uiTransform={{ height: 30, margin: { right: 12 } }}
+        uiText={{ value: 'You have', fontSize: 14, color: COLORS.muted, textAlign: 'middle-left' }}
+      />
+      <Coin icon="mana" value={`${amount(balance.mana)} MANA`} size={16} />
+    </UiEntity>
+  )
+}
+
 export function AvatarColumn() {
   return (
     <UiEntity uiTransform={{ positionType: 'absolute', position: { top: 0, left: 0 }, width: '100%', height: '100%' }}>
@@ -60,42 +133,18 @@ export function AvatarColumn() {
           width: FRAME.width,
           padding: 12,
           flexDirection: 'column',
-          justifyContent: 'space-between',
+          justifyContent: 'flex-end',
           borderRadius: 20,
           borderWidth: 4,
           borderColor: COLORS.line
         }}
       >
-        {/* Everything sits on the top and bottom edges, so the avatar in the middle stays clear */}
-        <UiEntity uiTransform={{ width: '100%', height: 104, flexDirection: 'column', justifyContent: 'space-between' }}>
-          <UiEntity uiTransform={{ width: '100%', height: 48, flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Btn id="reset" label="Reset" width={96} disabled={!isModified()} onClick={resetToProfile} />
-            <Btn id="photo" label="Photo mode" width={150} onClick={() => setPhotoMode(true)} />
-            <Btn id="close-up" label={isCloseUp() ? 'Body' : 'Face'} width={96} active={isCloseUp()} onClick={toggleCloseUp} />
-          </UiEntity>
-          <UiEntity uiTransform={{ width: '100%', height: 48, flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Btn id="rotate-left" label="< Turn" width={96} onClick={() => rotateMirror(-45)} />
-            <Btn id="share-x" label="Share on X" width={150} onClick={shareOnX} />
-            <Btn id="rotate-right" label="Turn >" width={96} onClick={() => rotateMirror(45)} />
-          </UiEntity>
-        </UiEntity>
         <UiEntity uiTransform={{ width: '100%', height: 48, flexDirection: 'row', justifyContent: 'center' }}>
           <Btn id="quick-save" label="Save outfit" width={200} active onClick={saveCurrentLook} />
         </UiEntity>
       </UiEntity>
-      {/* Small tools on the frame's right edge, clear of the avatar */}
-      <UiEntity
-        uiTransform={{ positionType: 'absolute', position: { left: FRAME.left + FRAME.width - 92, top: FRAME.top + 130 }, width: 84, flexDirection: 'column' }}
-      >
-        <Btn id="undo" label="Undo" width={84} height={42} fontSize={15} disabled={!canUndo()} onClick={undo} />
-        <UiEntity uiTransform={{ height: 6 }} />
-        <Btn id="redo" label="Redo" width={84} height={42} fontSize={15} disabled={!canRedo()} onClick={redo} />
-        <UiEntity uiTransform={{ height: 6 }} />
-        <Btn id="random" label={rolling ? '...' : 'Random'} width={84} height={42} fontSize={15} onClick={randomLook} />
-        <UiEntity uiTransform={{ height: 6 }} />
-        <Btn id="compare" label={isComparing() ? 'After' : 'Before'} width={84} height={42} fontSize={15}
-          active={isComparing()} disabled={!isModified()} onClick={toggleCompare} />
-      </UiEntity>
+      <ToolRail />
+      <Wallet />
       <WornStrip />
       <PriceBar />
       <BuyList />
