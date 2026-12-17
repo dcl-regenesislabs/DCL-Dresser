@@ -77,8 +77,8 @@ export function BuyList() {
             <Text value={worn.name.length > 20 ? `${worn.name.slice(0, 18)}..` : worn.name} size={14} height={24} />
             {listing ? <PriceTag item={listing} size={12} /> : <Text value={listing === null ? 'Not listed' : '...'} size={12} muted height={22} />}
           </UiEntity>
-          {listing && listing.price !== null && worn.marketPath ? (
-            <Btn id={`buy-worn-${worn.urn}`} label="Buy" width={60} height={34} fontSize={14} active onClick={() => openMarketplace(worn.marketPath!)} />
+          {listing && worn.marketPath ? (
+            <Btn id={`buy-worn-${worn.urn}`} label={listing.price !== null ? 'Buy' : 'View'} width={60} height={34} fontSize={14} active={listing.price !== null} onClick={() => openMarketplace(worn.marketPath!)} />
           ) : null}
         </UiEntity>
       ))}

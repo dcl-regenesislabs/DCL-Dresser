@@ -1,10 +1,14 @@
+import { select } from './picks'
+import { fetchCatalog } from './marketplaceApi'
+import { Worn } from './types'
 import ReactEcs, { ReactEcsRenderer, UiEntity } from '@dcl/sdk/react-ecs'
-import { engine, InputModifier } from '@dcl/sdk/ecs'
-import { catalog, CATEGORY_GROUPS } from './catalog'
+import { engine, InputModifier, executeTask } from '@dcl/sdk/ecs'
+import { catalog, CATEGORY_GROUPS, filterCatalog } from './catalog'
 import { setMirror } from './mirrorCamera'
 import { nav, showCatalog, showTab, TabId } from './nav'
 import { inPhotoMode, setPhotoMode } from './share'
-import { openSection, requestHome, shop } from './shop'
+import { openCreator, openSection, requestHome, shop } from './shop'
+import { contest } from './vote/client'
 import { AvatarColumn } from './ui/AvatarColumn'
 import { BodyTab } from './ui/BodyTab'
 import { CatalogTab } from './ui/CatalogTab'
@@ -14,6 +18,7 @@ import { HomeTab } from './ui/HomeTab'
 import { PlayersTab } from './ui/PlayersTab'
 import { SavedTab } from './ui/SavedTab'
 import { SearchBox } from './ui/SearchBox'
+import { VoteUi } from './vote/VoteUi'
 import { ShopTab } from './ui/ShopTab'
 import { BROWSER, Btn, COLORS, hoverEvents, isHovered, PANEL_BG, Row, Tab, Text } from './ui/theme'
 
@@ -35,30 +40,35 @@ let open = false
 let tipsSeen = false
 
 function Tips() {
-  const lines = [
-    'Press Open Avatar Creator at the top to start dressing up',
-    'Click an item to try it on, click it again to take it off',
-    'Home has trending picks, Shop finds collections and creators',
-    'Search any player by wallet address, even offline, and copy their look',
-    'Emotes you play (or pin) stay on a bar at the top, even with this closed',
-    'Photo mode hides this screen so you can take a picture with the Explorer camera'
+  const lines: Array<[string, string]> = [
+    ['Dress up', 'Try on anything from the Marketplace, even if you don\'t own it yet'],
+    ['Explore looks', 'Click a mannequin or someone walking by to try on their outfit'],
+    ['Save your outfits', 'Hit Save on a look you like and switch back to it in one click'],
+    ['Buy it in seconds', 'See what each piece costs and hit Buy to get it on the Marketplace'],
+    ['Compete', 'Every day has a theme. Put your best outfit on a pedestal in the square'],
+    ['Vote', 'You get 5 votes a day. The top outfit at midnight UTC gets the golden spot']
   ]
   return (
     <UiEntity uiTransform={{ positionType: 'absolute', position: { top: 0, left: 0 }, width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' }}>
       <UiEntity
-        uiTransform={{ width: 760, padding: 24, flexDirection: 'column', borderRadius: 20, pointerFilter: 'block' }}
+        uiTransform={{ width: 680, padding: 34, flexDirection: 'column', pointerFilter: 'block' }}
         uiBackground={PANEL_BG}
       >
-        <UiEntity uiTransform={{ width: '100%', height: 50 }}>
-          <Text value="<b>Welcome to DCL Dresser</b>" size={28} height={50} />
-        </UiEntity>
-        {lines.map((line) => (
-          <UiEntity key={line} uiTransform={{ width: '100%', height: 36 }}>
-            <Text value={`- ${line}`} size={18} muted height={36} />
+        <Text value="<b>Welcome to DCL Dresser</b>" size={30} height={54} center />
+        {lines.map(([title, text], index) => (
+          <UiEntity key={title} uiTransform={{ width: '100%', height: 74, margin: { top: 10 }, padding: 12, flexDirection: 'row', alignItems: 'center', borderRadius: 16 }}
+            uiBackground={{ color: COLORS.surface }}>
+            <UiEntity uiTransform={{ width: 46, height: 46, margin: { right: 16 }, flexShrink: 0, borderRadius: 23 }}
+              uiBackground={{ color: COLORS.accent }}
+              uiText={{ value: `<b>${index + 1}</b>`, fontSize: 20, color: COLORS.text, textAlign: 'middle-center' }} />
+            <UiEntity uiTransform={{ flexGrow: 1, flexDirection: 'column' }}>
+              <Text value={`<b>${title}</b>`} size={18} height={26} />
+              <Text value={text} size={14} muted height={22} />
+            </UiEntity>
           </UiEntity>
         ))}
-        <UiEntity uiTransform={{ margin: { top: 12 }, width: '100%', justifyContent: 'center' }}>
-          <Btn id="tips-ok" label="Got it" width={200} height={52} active onClick={() => (tipsSeen = true)} />
+        <UiEntity uiTransform={{ margin: { top: 22 }, width: '100%', justifyContent: 'center' }}>
+          <Btn id="tips-ok" label="Let's go" width={220} height={54} fontSize={19} active onClick={() => (tipsSeen = true)} />
         </UiEntity>
       </UiEntity>
     </UiEntity>
@@ -87,6 +97,37 @@ function setOpen(value: boolean): void {
   open = value
   lockMovement(value)
   setMirror(value)
+}
+
+/** Opens the Avatar Creator on everything one creator has published */
+export function browseCreator(address: string): void {
+  if (!open) setOpen(true)
+  setPhotoMode(false)
+  contest.close()
+  shopVisited = true
+  showTab('shop')
+  openCreator(address)
+}
+
+/** Opens the Avatar Creator on one item: its category, searched by name, with the item selected */
+export function browseItem(worn: Worn): void {
+  if (!open) setOpen(true)
+  setPhotoMode(false)
+  contest.close()
+  const group = CATEGORY_GROUPS.findIndex((g) => g.kind === 'wearable' && g.categories.some(([value]) => value === worn.category))
+  if (group >= 0) catalog.group = group
+  nav.tab = 'catalog'
+  filterCatalog({ category: group >= 0 ? worn.category! : catalog.category, search: worn.name, rarity: '', price: 0, onSaleOnly: false })
+  select(null)
+  executeTask(async () => {
+    try {
+      // by its link or URN, which finds this exact item even when others share its name
+      const found = await fetchCatalog({ search: worn.marketPath ?? worn.urn, page: 0, pageSize: 1, sort: 'newest' })
+      if (found.items[0]) select(found.items[0])
+    } catch (error) {
+      console.error('[ui] could not load the item', error)
+    }
+  })
 }
 
 function openShop(): void {
@@ -145,6 +186,7 @@ function Root() {
         </UiEntity>
       ) : null}
       {!open && !inPhotoMode() ? <Hud onOpen={() => setOpen(true)} /> : null}
+      {!open && !inPhotoMode() && tipsSeen ? <VoteUi onDressUp={() => setOpen(true)} /> : null}
     </UiEntity>
   )
 }

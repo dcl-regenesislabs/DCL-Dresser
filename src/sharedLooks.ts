@@ -1,18 +1,12 @@
-// A scene outfit is local to each client, so every player publishes theirs
-// and everyone else applies it to that player's avatar.
-import { AvatarBase, engine, Entity, PlayerIdentityData, Schemas } from '@dcl/sdk/ecs'
-import { syncEntity } from '@dcl/sdk/network'
+// A scene outfit is local to each client, so every player sends theirs to the server,
+// which shares it, and everyone else applies it to that player's avatar.
+import { AvatarBase, engine, Entity, PlayerIdentityData } from '@dcl/sdk/ecs'
+import { contest } from './vote/client'
+import { room, SharedLook } from './vote/shared'
 import { AvatarShape } from '@dcl/sdk/ecs'
 import { getLook, isModified, onLookChanged, readProfile, writeAvatarShape } from './outfit'
 import { describeWearables } from './marketplaceApi'
 import { Look } from './types'
-
-const SharedLook = engine.defineComponent('catalog::SharedLook', {
-  address: Schemas.String,
-  /** JSON encoded Look, or '' when the player is back to their profile outfit */
-  look: Schemas.String,
-  updatedAt: Schemas.Int64
-})
 
 export interface OtherPlayer {
   address: string
@@ -49,20 +43,20 @@ function parseLook(json: string): Look | null {
 }
 
 export function setupSharedLooks(): void {
-  let mine: Entity | null = null
-
+  // Sent once the server is up, and at most twice a second while someone is trying things on
+  let pending = false
   onLookChanged(() => {
-    const address = PlayerIdentityData.getOrNull(engine.PlayerEntity)?.address
+    pending = true
+  })
+  let sinceSend = 0
+  engine.addSystem((dt) => {
+    sinceSend += dt
+    if (!pending || sinceSend < 0.5 || !contest.isLive()) return
     const look = getLook()
-    if (!address || !look) return
-    if (mine === null) {
-      mine = engine.addEntity()
-      SharedLook.create(mine, { address, look: '', updatedAt: 0 })
-      syncEntity(mine, [SharedLook.componentId])
-    }
-    const shared = SharedLook.getMutable(mine)
-    shared.look = isModified() ? JSON.stringify(look) : ''
-    shared.updatedAt = Date.now()
+    if (!look) return
+    pending = false
+    sinceSend = 0
+    room.send('look', { look: isModified() ? JSON.stringify(look) : '' })
   })
 
   /** What we last wrote to each remote avatar, so we only write on change */

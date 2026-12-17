@@ -22,7 +22,11 @@ export const COLORS = {
 }
 
 /** The violet gradient behind the big panels */
-export const PANEL_BG = { textureMode: 'stretch' as const, texture: { src: 'assets/images/ui/panel.png' } }
+export const PANEL_BG = {
+  textureMode: 'nine-slices' as const,
+  texture: { src: 'assets/images/ui/panel.png' },
+  textureSlices: { top: 0.2, bottom: 0.2, left: 0.2, right: 0.2 }
+}
 
 /** The official Decentraland rarity colors */
 export const RARITY: Record<string, Color4> = {
@@ -40,6 +44,16 @@ export const RARITY: Record<string, Color4> = {
 export function rarityBg(rarity: string) {
   const name = RARITY[rarity] ? rarity : 'common'
   return { textureMode: 'stretch' as const, texture: { src: `assets/images/ui/rarity-${name}.png` } }
+}
+
+/** Behind a card's picture. The rounded corners and border are part of the image: a border radius on a square image leaves its corners showing. */
+export function rarityCardBg(rarity: string) {
+  const name = RARITY[rarity] ? rarity : 'common'
+  return {
+    textureMode: 'nine-slices' as const,
+    texture: { src: `assets/images/ui/card-${name}.png` },
+    textureSlices: { top: 0.2, bottom: 0.2, left: 0.2, right: 0.2 }
+  }
 }
 
 /** The small tinted pill with the rarity's name */

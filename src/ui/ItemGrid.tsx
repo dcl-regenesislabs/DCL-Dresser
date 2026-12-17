@@ -8,7 +8,7 @@ import { MARKETPLACE_WEB } from '../marketplaceApi'
 import { BODY_MALE, getLook, isWearing, toggleItem } from '../outfit'
 import { select } from '../picks'
 import { CatalogItem } from '../types'
-import { Btn, BROWSER, COLORS, hoverEvents, isHovered, RARITY, rarityBg, RarityBadge, Text } from './theme'
+import { Btn, BROWSER, COLORS, hoverEvents, isHovered, rarityCardBg, RarityBadge, Text } from './theme'
 
 /** Smallest width a card can have, including its margin */
 const CARD_SPACE = 190
@@ -51,8 +51,9 @@ function Card(props: { key?: string; item: CatalogItem; width: `${number}%` }) {
   const name = item.name.length > 19 ? `${item.name.slice(0, 17)}..` : item.name
 
   const hover = isHovered(id) || isHovered(`buy-${item.urn}`)
-  const rarity = RARITY[item.rarity] ?? RARITY.common
-  const canBuy = (worn || hover) && item.price !== null && item.marketPath
+  // items that aren't for sale still have a page to look at
+  const link = (worn || hover) && item.marketPath
+  const forSale = item.price !== null
 
   return (
     <UiEntity key={props.key} uiTransform={{ width: props.width, height: CARD_HEIGHT, padding: 6 }}>
@@ -78,12 +79,9 @@ function Card(props: { key?: string; item: CatalogItem; width: `${number}%` }) {
             flexShrink: 0,
             justifyContent: 'center',
             alignItems: 'center',
-            borderRadius: 14,
-            borderWidth: 2,
-            borderColor: rarity,
             opacity: fits ? 1 : 0.35
           }}
-          uiBackground={rarityBg(item.rarity)}
+          uiBackground={rarityCardBg(item.rarity)}
         >
           <UiEntity
             uiTransform={{ width: 150, height: 150 }}
@@ -94,8 +92,8 @@ function Card(props: { key?: string; item: CatalogItem; width: `${number}%` }) {
           <Text value={`<b>${name}</b>`} size={14} height={24} />
           <UiEntity uiTransform={{ width: '100%', height: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <RarityBadge rarity={item.rarity} />
-            {canBuy ? (
-              <Btn id={`buy-${item.urn}`} label="BUY" width={50} height={24} fontSize={12} active
+            {link ? (
+              <Btn id={`buy-${item.urn}`} label={forSale ? 'BUY' : 'VIEW'} width={forSale ? 50 : 56} height={24} fontSize={12} active={forSale}
                 onClick={() => openMarketplace(item.marketPath!)} />
             ) : null}
           </UiEntity>

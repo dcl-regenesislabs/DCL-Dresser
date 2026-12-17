@@ -18,6 +18,8 @@ export interface CatalogQuery {
   category?: string
   creator?: string
   contractAddress?: string
+  /** Only items on this chain. The first Decentraland wearables are on Ethereum. */
+  network?: 'ETHEREUM' | 'MATIC'
   /** '' for any rarity */
   rarity?: string
   /** Price limits in MANA */
@@ -126,6 +128,42 @@ export async function fetchBestSellers(kind: 'wearables' | 'emotes', count: numb
   return ids.map((id) => found.get(id)).filter((raw) => !!raw).map(toItem)
 }
 
+/** Today's best selling creator and wearables, best first */
+export async function fetchDailyTop(): Promise<{
+  creator: { address: string; sales: number } | null
+  wearables: Array<{ item: CatalogItem; sales: number }>
+  emotes: Array<{ item: CatalogItem; sales: number }>
+}> {
+  const [creators, ranking, emoteRanking] = await Promise.all([
+    getJson(`${API}/v1/rankings/creators/day?first=1&sortBy=most_sales`),
+    getJson(`${API}/v1/rankings/wearables/day?first=8&sortBy=most_sales`),
+    getJson(`${API}/v1/rankings/emotes/day?first=5&sortBy=most_sales`)
+  ])
+  const top = creators.data?.[0]
+  const resolve = async (ranked: Array<{ id: string; sales: number }>) => {
+    if (ranked.length === 0) return []
+    const json = await getJson(`${CATALOG_URL}?first=${ranked.length}&${ranked.map((r) => `id=${r.id}`).join('&')}`)
+    const found = new Map<string, any>((json.data ?? []).map((raw: any) => [raw.id, raw]))
+    return ranked.filter((r) => found.has(r.id)).map((r) => ({ item: toItem(found.get(r.id)), sales: r.sales }))
+  }
+  const [wearables, emotes] = await Promise.all([resolve(ranking.data ?? []), resolve(emoteRanking.data ?? [])])
+  return { creator: top ? { address: String(top.id), sales: top.sales ?? 0 } : null, wearables, emotes }
+}
+
+/**
+ * Which of these emotes come with sound. It looks at the files of each emote,
+ * because the catalog's hasSound flag is false for some that do have audio.
+ */
+export async function findEmotesWithSound(urns: string[]): Promise<Set<string>> {
+  const entities: any[] = await postJson('https://peer.decentraland.org/content/entities/active', { pointers: urns })
+  const noisy = new Set<string>()
+  for (const entity of entities) {
+    if (!(entity.content ?? []).some((c: any) => /\.(mp3|ogg|wav)$/i.test(c.file))) continue
+    for (const pointer of entity.pointers ?? []) noisy.add(String(pointer).toLowerCase())
+  }
+  return noisy
+}
+
 export async function fetchCatalog(query: CatalogQuery): Promise<{ items: CatalogItem[]; total: number }> {
   let url = `${CATALOG_URL}?first=${query.pageSize}&skip=${query.page * query.pageSize}&sortBy=${query.sort}`
   const pasted = query.search ? itemQuery(query.search) : null
@@ -140,6 +178,7 @@ export async function fetchCatalog(query: CatalogQuery): Promise<{ items: Catalo
   if (query.kind === 'emote' && query.category !== 'all') url += `&emoteCategory=${query.category}`
   if (query.creator) url += `&creator=${query.creator}`
   if (query.contractAddress) url += `&contractAddress=${query.contractAddress}`
+  if (query.network) url += `&network=${query.network}`
   if (query.rarity) url += `&rarity=${query.rarity}`
   if (query.minPrice !== undefined) url += `&minPrice=${query.minPrice}`
   if (query.maxPrice !== undefined) url += `&maxPrice=${query.maxPrice}`

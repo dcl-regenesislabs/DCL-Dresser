@@ -30,6 +30,8 @@ export interface Worn {
   category?: string
   /** Marketplace path, e.g. /contracts/0x.../items/0. Missing for base wearables. */
   marketPath?: string
+  /** False for an item that is known not to be for sale */
+  forSale?: boolean
 }
 
 export interface Look {
@@ -38,6 +40,8 @@ export interface Look {
   skinColor: RGB
   hairColor: RGB
   eyeColor: RGB
+  /** The street a mannequin's outfit was made for */
+  street?: 'gold' | 'fresh'
 }
 
 /** A Marketplace listing: a wearable or an emote. */

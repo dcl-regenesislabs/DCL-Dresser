@@ -59,8 +59,8 @@ export function DetailsBar() {
             openCreator(creator)
           }} />
       ) : null}
-      {item.price !== null && item.marketPath ? (
-        <Btn id="detail-buy" label="Buy" width={64} active onClick={() => openMarketplace(item.marketPath!)} />
+      {item.marketPath ? (
+        <Btn id="detail-buy" label={item.price !== null ? 'Buy' : 'View'} width={64} active={item.price !== null} onClick={() => openMarketplace(item.marketPath!)} />
       ) : null}
       <Btn id="detail-close" label="X" width={36} onClick={() => select(null)} />
     </UiEntity>

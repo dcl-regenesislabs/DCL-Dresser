@@ -1093,5 +1093,6 @@
   "worldConfiguration": {
     "name": "pepino.dcl.eth"
   },
-  "landscapeTerrain": true
+  "landscapeTerrain": true,
+  "authoritativeMultiplayer": true
 }

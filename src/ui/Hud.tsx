@@ -11,7 +11,7 @@ import { shop } from '../shop'
 import { CatalogItem } from '../types'
 import { fitsBody, pick } from './ItemGrid'
 import { PriceTag } from './Price'
-import { Btn, COLORS, hoverEvents, isHovered, rarityBg, Text } from './theme'
+import { Btn, COLORS, hoverEvents, isHovered, PANEL_BG, rarityBg, Text } from './theme'
 
 const PICK_MS = 10000
 let pickIndex = 0
@@ -20,32 +20,31 @@ let pickSince = 0
 function Panel(props: { children?: ReactEcs.JSX.ReactNode }) {
   return (
     <UiEntity
-      uiTransform={{ margin: { top: 8 }, padding: 6, flexDirection: 'row', alignItems: 'center', borderRadius: 16, pointerFilter: 'block' }}
-      uiBackground={{ color: COLORS.panel }}
+      uiTransform={{ margin: { top: 8 }, padding: 8, flexDirection: 'row', alignItems: 'center', pointerFilter: 'block' }}
+      uiBackground={PANEL_BG}
     >
       {props.children}
     </UiEntity>
   )
 }
 
-function Toolbar() {
-  const small = { height: 40, fontSize: 15 }
+/** One bar with everything you can do while walking around */
+function Dock(props: { onOpen: () => void }) {
+  const small = { height: 46, fontSize: 15 }
   return (
     <Panel>
-      <Btn id="hud-random" label={rolling ? '...' : 'Random'} width={96} {...small} onClick={randomLook} />
-      <UiEntity uiTransform={{ width: 6 }} />
-      <Btn id="hud-undo" label="Undo" width={80} {...small} disabled={!canUndo()} onClick={undo} />
-      <UiEntity uiTransform={{ width: 6 }} />
-      <Btn id="hud-redo" label="Redo" width={80} {...small} disabled={!canRedo()} onClick={redo} />
-      <UiEntity uiTransform={{ width: 6 }} />
-      <Btn id="hud-compare" label={isComparing() ? 'After' : 'Before'} width={90} {...small} active={isComparing()}
+      <Btn id="open" label="Avatar Creator" width={190} height={46} fontSize={18} active onClick={props.onOpen} />
+      <UiEntity uiTransform={{ width: 2, height: 30, margin: { left: 8, right: 8 } }} uiBackground={{ color: COLORS.line }} />
+      <Btn id="hud-random" label={rolling ? '...' : 'Random'} width={94} {...small} onClick={randomLook} />
+      <Btn id="hud-undo" label="Undo" width={72} {...small} disabled={!canUndo()} onClick={undo} />
+      <Btn id="hud-redo" label="Redo" width={72} {...small} disabled={!canRedo()} onClick={redo} />
+      <Btn id="hud-compare" label={isComparing() ? 'After' : 'Before'} width={80} {...small} active={isComparing()}
         disabled={!isModified()} onClick={toggleCompare} />
-      <UiEntity uiTransform={{ width: 6 }} />
-      <Btn id="hud-photo" label="Photo" width={86} {...small} onClick={() => setPhotoMode(true)} />
-      <UiEntity uiTransform={{ width: 6 }} />
-      <Btn id="hud-share" label="Share on X" width={120} {...small} onClick={shareOnX} />
-      <UiEntity uiTransform={{ width: 6 }} />
-      <Btn id="hud-music" label={isMusicOn() ? 'Music on' : 'Music off'} width={112} {...small} active={isMusicOn()} onClick={toggleMusic} />
+      <Btn id="hud-save" label="Save" width={70} {...small} onClick={saveCurrentLook} />
+      <UiEntity uiTransform={{ width: 2, height: 30, margin: { left: 8, right: 8 } }} uiBackground={{ color: COLORS.line }} />
+      <Btn id="hud-photo" label="Photo" width={76} {...small} onClick={() => setPhotoMode(true)} />
+      <Btn id="hud-share" label="Share" width={76} {...small} onClick={shareOnX} />
+      <Btn id="hud-music" label={isMusicOn() ? 'Music on' : 'Music off'} width={104} {...small} onClick={toggleMusic} />
     </Panel>
   )
 }
@@ -54,6 +53,7 @@ function Toolbar() {
 function OutfitSlots() {
   if (!getLook()) return null
   const looks = getSavedLooks()
+  if (looks.length === 0) return null
   return (
     <Panel>
       {looks.map((look, index) => {
@@ -76,8 +76,6 @@ function OutfitSlots() {
           </UiEntity>
         )
       })}
-      <Btn id="hud-save" label={looks.length === 0 ? 'Save this look' : '+ Save'} width={looks.length === 0 ? 150 : 90} height={40} fontSize={15}
-        onClick={saveCurrentLook} />
     </Panel>
   )
 }
@@ -121,8 +119,8 @@ function TodayPick() {
   const name = item.name.length > 22 ? `${item.name.slice(0, 20)}..` : item.name
   return (
     <UiEntity
-      uiTransform={{ positionType: 'absolute', position: { top: 20, right: 170 }, width: 300, padding: 10, flexDirection: 'row', alignItems: 'center', borderRadius: 16, pointerFilter: 'block' }}
-      uiBackground={{ color: COLORS.panel }}
+      uiTransform={{ positionType: 'absolute', position: { top: 20, right: 170 }, width: 320, padding: 12, flexDirection: 'row', alignItems: 'center', pointerFilter: 'block' }}
+      uiBackground={PANEL_BG}
       {...hoverEvents('today-pick')}
     >
       <UiEntity uiTransform={{ width: 84, height: 84, margin: { right: 10 }, flexShrink: 0, borderRadius: 10 }}
@@ -144,11 +142,10 @@ function TodayPick() {
 export function Hud(props: { onOpen: () => void }) {
   return (
     <UiEntity uiTransform={{ width: '100%', height: '100%', positionType: 'absolute', position: { top: 0, left: 0 } }}>
-      <UiEntity uiTransform={{ positionType: 'absolute', position: { top: 30 }, width: '100%', flexDirection: 'column', alignItems: 'center' }}>
-        <Btn id="open" label="Open Avatar Creator" width={300} height={64} fontSize={22} active onClick={props.onOpen} />
-        <Toolbar />
-        <OutfitSlots />
+      <UiEntity uiTransform={{ positionType: 'absolute', position: { bottom: 18 }, width: '100%', flexDirection: 'column', alignItems: 'center' }}>
         <EmoteBar />
+        <OutfitSlots />
+        <Dock onOpen={props.onOpen} />
       </UiEntity>
       <TodayPick />
     </UiEntity>
