@@ -8,10 +8,11 @@ import { MARKETPLACE_WEB } from '../marketplaceApi'
 import { BODY_MALE, getLook, isWearing, toggleItem } from '../outfit'
 import { select } from '../picks'
 import { CatalogItem } from '../types'
-import { Btn, BROWSER, COLORS, hoverEvents, isHovered, RARITY, Text } from './theme'
+import { Btn, BROWSER, COLORS, hoverEvents, isHovered, RARITY, rarityBg, RarityBadge, Text } from './theme'
 
 /** Smallest width a card can have, including its margin */
-const CARD_SPACE = 172
+const CARD_SPACE = 190
+const CARD_HEIGHT = 272
 
 export function openMarketplace(path: string): void {
   executeTask(async () => {
@@ -49,53 +50,71 @@ function Card(props: { key?: string; item: CatalogItem; width: `${number}%` }) {
   const id = `card-${item.urn}`
   const name = item.name.length > 19 ? `${item.name.slice(0, 17)}..` : item.name
 
+  const hover = isHovered(id) || isHovered(`buy-${item.urn}`)
+  const rarity = RARITY[item.rarity] ?? RARITY.common
+  const canBuy = (worn || hover) && item.price !== null && item.marketPath
+
   return (
-    <UiEntity key={props.key} uiTransform={{ width: props.width, height: 222, padding: 5, flexDirection: 'column' }}>
+    <UiEntity key={props.key} uiTransform={{ width: props.width, height: CARD_HEIGHT, padding: 6 }}>
       <UiEntity
         uiTransform={{
           width: '100%',
-          height: 166,
-          justifyContent: 'center',
-          alignItems: 'center',
-          borderRadius: 14,
-          borderWidth: 3,
-          borderColor: worn ? COLORS.accent : isHovered(id) ? COLORS.line : COLORS.clear
+          height: '100%',
+          flexDirection: 'column',
+          borderRadius: 16,
+          borderWidth: 2,
+          borderColor: worn ? COLORS.accent : hover ? COLORS.line : COLORS.clear
         }}
-        uiBackground={{ color: isHovered(id) ? COLORS.hover : COLORS.surface }}
+        uiBackground={{ color: hover ? COLORS.hover : COLORS.surface }}
         onMouseDown={() => {
           if (fits) pick(item)
         }}
         {...hoverEvents(id)}
       >
         <UiEntity
-          uiTransform={{ width: 136, height: 136, borderRadius: 12, opacity: fits ? 1 : 0.3 }}
-          uiBackground={{ color: RARITY[item.rarity] ?? RARITY.common }}
+          uiTransform={{
+            width: '100%',
+            height: 166,
+            flexShrink: 0,
+            justifyContent: 'center',
+            alignItems: 'center',
+            borderRadius: 14,
+            borderWidth: 2,
+            borderColor: rarity,
+            opacity: fits ? 1 : 0.35
+          }}
+          uiBackground={rarityBg(item.rarity)}
         >
           <UiEntity
-            uiTransform={{ width: '100%', height: '100%' }}
+            uiTransform={{ width: 150, height: 150 }}
             uiBackground={{ textureMode: 'stretch', texture: { src: item.thumbnail } }}
           />
         </UiEntity>
-      </UiEntity>
-      <Text value={name} size={14} height={22} />
-      <UiEntity uiTransform={{ width: '100%', height: 24, flexDirection: 'row', justifyContent: 'space-between' }}>
-        {fits ? (
-          <PriceTag item={item} />
-        ) : (
-          <UiEntity
-            uiTransform={{ width: 100, height: 24 }}
-            uiText={{
-              value: item.bodyShapes[0] === 'BaseMale' ? 'Body A only' : 'Body B only',
-              fontSize: 13,
-              color: COLORS.muted,
-              textAlign: 'middle-left'
-            }}
-          />
-        )}
-        {worn && item.price !== null && item.marketPath ? (
-          <Btn id={`buy-${item.urn}`} label="Buy" width={48} height={22} fontSize={12} active
-            onClick={() => openMarketplace(item.marketPath!)} />
-        ) : null}
+        <UiEntity uiTransform={{ width: '100%', padding: { left: 10, right: 6, top: 6 }, flexDirection: 'column' }}>
+          <Text value={`<b>${name}</b>`} size={14} height={24} />
+          <UiEntity uiTransform={{ width: '100%', height: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <RarityBadge rarity={item.rarity} />
+            {canBuy ? (
+              <Btn id={`buy-${item.urn}`} label="BUY" width={50} height={24} fontSize={12} active
+                onClick={() => openMarketplace(item.marketPath!)} />
+            ) : null}
+          </UiEntity>
+          <UiEntity uiTransform={{ width: '100%', height: 26, flexDirection: 'row', alignItems: 'center' }}>
+            {fits ? (
+              <PriceTag item={item} />
+            ) : (
+              <UiEntity
+                uiTransform={{ width: 100, height: 24 }}
+                uiText={{
+                  value: item.bodyShapes[0] === 'BaseMale' ? 'Body A only' : 'Body B only',
+                  fontSize: 13,
+                  color: COLORS.muted,
+                  textAlign: 'middle-left'
+                }}
+              />
+            )}
+          </UiEntity>
+        </UiEntity>
       </UiEntity>
     </UiEntity>
   )
@@ -117,7 +136,7 @@ export function ItemRows(props: { items: CatalogItem[] }) {
   return (
     <UiEntity uiTransform={{ width: '100%', flexDirection: 'column', flexShrink: 0 }}>
       {chunk(props.items, columns).map((row) => (
-        <UiEntity key={row[0].urn} uiTransform={{ width: '100%', height: 222, flexDirection: 'row', flexShrink: 0 }}>
+        <UiEntity key={row[0].urn} uiTransform={{ width: '100%', height: CARD_HEIGHT, flexDirection: 'row', flexShrink: 0 }}>
           {row.map((item) => (
             <Card key={item.urn} item={item} width={width} />
           ))}

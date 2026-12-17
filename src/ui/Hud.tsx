@@ -4,13 +4,14 @@ import ReactEcs, { UiEntity } from '@dcl/sdk/react-ecs'
 import { barEmotes, isPinned, playEmote, playingEmote, stopPlaying } from '../emotes'
 import { itemUrn, thumbnailUrl } from '../marketplaceApi'
 import { canRedo, canUndo, getLook, getSavedLooks, isComparing, isModified, isWearing, redo, saveCurrentLook, toggleCompare, undo, wearLook } from '../outfit'
+import { isMusicOn, toggleMusic } from '../music'
 import { randomLook, rolling } from '../random'
 import { setPhotoMode, shareOnX } from '../share'
 import { shop } from '../shop'
 import { CatalogItem } from '../types'
 import { fitsBody, pick } from './ItemGrid'
 import { PriceTag } from './Price'
-import { Btn, COLORS, hoverEvents, isHovered, RARITY, Text } from './theme'
+import { Btn, COLORS, hoverEvents, isHovered, rarityBg, Text } from './theme'
 
 const PICK_MS = 10000
 let pickIndex = 0
@@ -43,6 +44,8 @@ function Toolbar() {
       <Btn id="hud-photo" label="Photo" width={86} {...small} onClick={() => setPhotoMode(true)} />
       <UiEntity uiTransform={{ width: 6 }} />
       <Btn id="hud-share" label="Share on X" width={120} {...small} onClick={shareOnX} />
+      <UiEntity uiTransform={{ width: 6 }} />
+      <Btn id="hud-music" label={isMusicOn() ? 'Music on' : 'Music off'} width={112} {...small} active={isMusicOn()} onClick={toggleMusic} />
     </Panel>
   )
 }
@@ -123,7 +126,7 @@ function TodayPick() {
       {...hoverEvents('today-pick')}
     >
       <UiEntity uiTransform={{ width: 84, height: 84, margin: { right: 10 }, flexShrink: 0, borderRadius: 10 }}
-        uiBackground={{ color: RARITY[item.rarity] ?? RARITY.common }}>
+        uiBackground={rarityBg(item.rarity)}>
         <UiEntity uiTransform={{ width: '100%', height: '100%' }}
           uiBackground={{ textureMode: 'stretch', texture: { src: item.thumbnail } }} />
       </UiEntity>

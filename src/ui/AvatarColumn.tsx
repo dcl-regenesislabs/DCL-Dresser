@@ -63,7 +63,7 @@ export function AvatarColumn() {
           justifyContent: 'space-between',
           borderRadius: 20,
           borderWidth: 4,
-          borderColor: COLORS.panel
+          borderColor: COLORS.line
         }}
       >
         {/* Everything sits on the top and bottom edges, so the avatar in the middle stays clear */}
@@ -96,22 +96,7 @@ export function AvatarColumn() {
         <Btn id="compare" label={isComparing() ? 'After' : 'Before'} width={84} height={42} fontSize={15}
           active={isComparing()} disabled={!isModified()} onClick={toggleCompare} />
       </UiEntity>
-      {/* Small tools on the frame's right edge, clear of the avatar */}
-      <UiEntity
-        uiTransform={{ positionType: 'absolute', position: { left: FRAME.left + FRAME.width - 92, top: FRAME.top + 130 }, width: 84, flexDirection: 'column' }}
-      >
-        <Btn id="undo" label="Undo" width={84} height={42} fontSize={15} disabled={!canUndo()} onClick={undo} />
-        <UiEntity uiTransform={{ height: 6 }} />
-        <Btn id="redo" label="Redo" width={84} height={42} fontSize={15} disabled={!canRedo()} onClick={redo} />
-        <UiEntity uiTransform={{ height: 6 }} />
-        <Btn id="random" label={rolling ? '...' : 'Random'} width={84} height={42} fontSize={15} onClick={randomLook} />
-        <UiEntity uiTransform={{ height: 6 }} />
-        <Btn id="compare" label={isComparing() ? 'After' : 'Before'} width={84} height={42} fontSize={15}
-          active={isComparing()} disabled={!isModified()} onClick={toggleCompare} />
-      </UiEntity>
       <WornStrip />
-      <PriceBar />
-      <BuyList />
       <PriceBar />
       <BuyList />
     </UiEntity>

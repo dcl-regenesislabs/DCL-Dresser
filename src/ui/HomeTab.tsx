@@ -10,7 +10,7 @@ import { openCollectionOf, openCreator, openSection, requestHome, shop } from '.
 import { CatalogItem } from '../types'
 import { columnCount, fitsBody, ItemRows, pick } from './ItemGrid'
 import { PriceTag } from './Price'
-import { Btn, COLORS, hoverEvents, isHovered, RARITY, Text } from './theme'
+import { Btn, COLORS, hoverEvents, isHovered, rarityBg, Text } from './theme'
 
 /** How long each spotlight item stays up */
 const SPOTLIGHT_MS = 7000
@@ -86,7 +86,7 @@ function Spotlight() {
     >
       <UiEntity
         uiTransform={{ width: 202, height: 202, margin: { right: 22 }, flexShrink: 0, borderRadius: 101 }}
-        uiBackground={{ color: RARITY[item.rarity] ?? RARITY.common }}
+        uiBackground={rarityBg(item.rarity)}
       >
         <UiEntity
           uiTransform={{ width: '100%', height: '100%' }}

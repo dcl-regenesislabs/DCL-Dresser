@@ -8,27 +8,51 @@ export const FRAME = { left: 450, width: 400, top: 90, bottom: 200 }
 /** The item browser. The right margin leaves room for the preview's tools menu. */
 export const BROWSER = { left: 870, right: 140, top: 16, bottom: 16 }
 
+// Modeled on the in-game Marketplace: violet panels, red actions, rarity colored cards
 export const COLORS = {
-  panel: Color4.create(0.13, 0.14, 0.15, 0.96),
-  surface: Color4.create(0.21, 0.22, 0.24, 1),
-  hover: Color4.create(0.29, 0.3, 0.33, 1),
-  accent: Color4.create(0.15, 0.75, 0.4, 1),
-  accentHover: Color4.create(0.2, 0.85, 0.48, 1),
-  line: Color4.create(1, 1, 1, 0.25),
+  panel: Color4.create(0.29, 0.04, 0.54, 0.96),
+  surface: Color4.create(0.22, 0.04, 0.4, 0.88),
+  hover: Color4.create(0.38, 0.13, 0.63, 0.96),
+  accent: Color4.create(1, 0.18, 0.33, 1),
+  accentHover: Color4.create(1, 0.34, 0.47, 1),
+  line: Color4.create(0.85, 0.65, 1, 0.3),
   text: Color4.White(),
-  muted: Color4.create(0.66, 0.68, 0.72, 1),
+  muted: Color4.create(0.8, 0.72, 0.92, 1),
   clear: Color4.create(0, 0, 0, 0)
 }
 
+/** The violet gradient behind the big panels */
+export const PANEL_BG = { textureMode: 'stretch' as const, texture: { src: 'assets/images/ui/panel.png' } }
+
+/** The official Decentraland rarity colors */
 export const RARITY: Record<string, Color4> = {
-  common: Color4.create(0.45, 0.5, 0.52, 1),
-  uncommon: Color4.create(0.82, 0.42, 0.22, 1),
-  rare: Color4.create(0.2, 0.6, 0.35, 1),
-  epic: Color4.create(0.27, 0.45, 0.85, 1),
-  legendary: Color4.create(0.52, 0.25, 0.75, 1),
-  exotic: Color4.create(0.6, 0.7, 0.15, 1),
-  mythic: Color4.create(0.8, 0.2, 0.65, 1),
-  unique: Color4.create(0.8, 0.6, 0.1, 1)
+  common: Color4.fromHexString('#ABC1C1'),
+  uncommon: Color4.fromHexString('#ED6D4F'),
+  rare: Color4.fromHexString('#36CF75'),
+  epic: Color4.fromHexString('#438FFF'),
+  legendary: Color4.fromHexString('#A14BF3'),
+  exotic: Color4.fromHexString('#9BD141'),
+  mythic: Color4.fromHexString('#FF4BED'),
+  unique: Color4.fromHexString('#FEA217')
+}
+
+/** The glowing backdrop behind an item's picture */
+export function rarityBg(rarity: string) {
+  const name = RARITY[rarity] ? rarity : 'common'
+  return { textureMode: 'stretch' as const, texture: { src: `assets/images/ui/rarity-${name}.png` } }
+}
+
+/** The small tinted pill with the rarity's name */
+export function RarityBadge(props: { rarity: string }) {
+  const color = RARITY[props.rarity] ?? RARITY.common
+  const label = (props.rarity || 'common').toUpperCase()
+  return (
+    <UiEntity
+      uiTransform={{ width: label.length * 8 + 18, height: 22, flexShrink: 0, borderRadius: 6 }}
+      uiBackground={{ color: Color4.create(color.r, color.g, color.b, 0.22) }}
+      uiText={{ value: `<b>${label}</b>`, fontSize: 11, color: Color4.lerp(color, Color4.White(), 0.25), textAlign: 'middle-center' }}
+    />
+  )
 }
 
 /** Id of the element under the pointer */
@@ -134,7 +158,7 @@ export function Tab(props: { key?: string; id: string; label: string; active: bo
         margin: { right: 4 },
         flexShrink: 0,
         borderWidth: { top: 0, left: 0, right: 0, bottom: 3 },
-        borderColor: props.active ? COLORS.text : COLORS.clear
+        borderColor: props.active ? COLORS.accent : COLORS.clear
       }}
       uiText={{ value: props.label, fontSize: size, color: lit ? COLORS.text : COLORS.muted, textAlign: 'middle-center' }}
       onMouseDown={props.onClick}

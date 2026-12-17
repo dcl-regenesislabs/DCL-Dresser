@@ -15,7 +15,7 @@ import { PlayersTab } from './ui/PlayersTab'
 import { SavedTab } from './ui/SavedTab'
 import { SearchBox } from './ui/SearchBox'
 import { ShopTab } from './ui/ShopTab'
-import { BROWSER, Btn, COLORS, hoverEvents, isHovered, Row, Tab, Text } from './ui/theme'
+import { BROWSER, Btn, COLORS, hoverEvents, isHovered, PANEL_BG, Row, Tab, Text } from './ui/theme'
 
 const VIEWS = { home: HomeTab, catalog: CatalogTab, shop: ShopTab, body: BodyTab, outfits: SavedTab, players: PlayersTab }
 
@@ -47,7 +47,7 @@ function Tips() {
     <UiEntity uiTransform={{ positionType: 'absolute', position: { top: 0, left: 0 }, width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' }}>
       <UiEntity
         uiTransform={{ width: 760, padding: 24, flexDirection: 'column', borderRadius: 20, pointerFilter: 'block' }}
-        uiBackground={{ color: COLORS.panel }}
+        uiBackground={PANEL_BG}
       >
         <UiEntity uiTransform={{ width: '100%', height: 50 }}>
           <Text value="<b>Welcome to DCL Dresser</b>" size={28} height={50} />
@@ -107,7 +107,7 @@ function Browser() {
         borderRadius: 20,
         pointerFilter: 'block'
       }}
-      uiBackground={{ color: COLORS.panel }}
+      uiBackground={PANEL_BG}
     >
       <Row height={56}>
         <SearchBox />

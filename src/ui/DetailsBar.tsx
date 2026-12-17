@@ -7,7 +7,7 @@ import { getSelected, isFavorite, select, toggleFavorite } from '../picks'
 import { openCollectionOf, openCreator } from '../shop'
 import { openMarketplace } from './ItemGrid'
 import { PriceTag } from './Price'
-import { Btn, COLORS, RARITY, Text } from './theme'
+import { Btn, COLORS, rarityBg, Text } from './theme'
 
 export function DetailsBar() {
   const item = getSelected()
@@ -24,7 +24,7 @@ export function DetailsBar() {
     >
       <UiEntity
         uiTransform={{ width: 60, height: 60, margin: { right: 10 }, flexShrink: 0, borderRadius: 8 }}
-        uiBackground={{ color: RARITY[item.rarity] ?? RARITY.common }}
+        uiBackground={rarityBg(item.rarity)}
       >
         <UiEntity
           uiTransform={{ width: '100%', height: '100%' }}
