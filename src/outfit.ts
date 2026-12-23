@@ -80,6 +80,10 @@ export function toggleCompare(): void {
   apply()
 }
 
+export function getVisibleLook(): Look | null {
+  return comparing ? profile : current
+}
+
 export function getLook(): Look | null {
   return current
 }

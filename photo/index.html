@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><!--card-tags-->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try my look · DCL Dresser</title>
+<!--metadata-->
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--rose:#ff839f;--line:#ffffff24}
+body{margin:0;background:radial-gradient(ellipse at 24% 42%,#432060 0,transparent 53%),#100d19;color:white;font:16px/1.5 system-ui,sans-serif;min-height:100svh;display:grid;place-items:center;padding:32px}
+main{display:grid;width:min(100%,980px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(36px,7vw,96px)}
+.stage{width:min(100%,60svh);justify-self:center}
+figure{position:relative;margin:0;aspect-ratio:4/5;overflow:hidden;background:#494850;border-radius:28px;box-shadow:0 28px 70px #07041170}
+figure:after{content:"";position:absolute;inset:0;border:1px solid #ffffff35;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,#ffffff12,transparent 30%)}
+iframe,img{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain}
+small{display:flex;gap:10px;align-items:center;color:var(--rose);font-size:13px;font-weight:850;letter-spacing:.17em}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+small svg{width:28px;height:28px}
+h1{font-size:clamp(40px,5vw,64px);line-height:1.04;letter-spacing:-.045em;margin:16px 0 20px}
+p{color:#dbd3e7;margin:0 0 22px}
+button,a,input{display:flex;gap:10px;align-items:center;justify-content:center;text-align:center;width:100%;min-height:50px;padding:12px;border-radius:14px;background:#ffffff0c;color:white;border:1px solid var(--line);font:inherit;font-weight:650;text-decoration:none;transition:background .16s,transform .16s}
+button,a{cursor:pointer}
+button:hover,a:hover{background:#ffffff1c}
+button:active,a:active{transform:scale(.98)}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px}
+button:disabled{opacity:.65;cursor:wait}
+.primary,#capture,form button{background:#d82351;border:0;min-height:56px;font-size:17px}
+.primary:hover,#capture:hover,form button:hover{background:#ed305e}
+#share svg{fill:currentColor;stroke:none}
+#actions,#shareBlock,#gameBlock,form{display:grid;gap:12px}
+#actions p{margin:0 0 6px}
+#actions .fine{font-size:13px;color:#bfb5ce;text-align:center;margin:0}
+#mode{display:flex;justify-content:center;align-items:center;margin:16px auto 0;gap:4px;width:fit-content;border-radius:16px;padding:4px;background:#100d1980;border:1px solid var(--line)}
+#mode button,#mode a{width:auto;min-height:42px;font-size:14px;border:none;background:transparent;padding:8px 16px;border-radius:12px;color:#e2dbed}
+#mode [aria-pressed=true],#mode button:hover,#mode a:hover{background:#ffffff20;color:white}
+#mode #save{padding:8px 12px}
+#mode svg{width:17px;height:17px}
+#draft:not(.primary),#retake{min-height:40px;padding:6px;font-size:14px;border:none;background:transparent;color:var(--rose)}
+#draft:hover,#retake:hover{text-decoration:underline}
+#notice:empty{display:none}
+#notice{color:#ffc1d0;font-weight:550}
+#copy.done{color:#a1efd0;border-color:#a1efd070}
+#world{font-size:15px;letter-spacing:.025em}
+input{font-size:16px;text-align:left;font-weight:400;min-width:0}
+[hidden]{display:none!important}
+@media(max-width:740px){
+ body{padding:20px 18px 30px}
+ main{grid-template-columns:minmax(0,1fr);gap:22px;max-width:440px}
+ .stage{width:100%}
+ figure{width:min(100%,34svh);margin:auto;border-radius:20px}
+ #mode{margin-top:10px}
+ #mode button{padding:8px 11px}
+ h1{margin:6px 0 10px;font-size:38px}
+ small{font-size:11px;gap:6px}
+ small svg{width:22px;height:22px}
+ section{text-align:center;font-size:15px}
+ small{justify-content:center}
+ #actions,#shareBlock,#gameBlock{gap:10px}
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="stage">
+    <figure>
+      <iframe title="Interactive outfit" referrerpolicy="no-referrer"></iframe>
+      <img hidden alt="DCL Dresser outfit" data-portrait="__PORTRAIT__">
+    </figure>
+    <div id="mode" hidden>
+      <button id="still" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 5-6 4 5"/></svg>Photo</button>
+      <button id="rotate" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>View in 3D</button>
+      <a id="save" download="DCL-Dresser.png" title="Download photo" aria-label="Download photo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>
+    </div>
+  </div>
+  <section>
+    <small><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6a3 3 0 1 1 4 2.8L12 10v1l10 6a1 1 0 0 1-.5 2h-19a1 1 0 0 1-.5-2l10-6"/></svg>DCL DRESSER</small>
+    <h1>Try my look</h1>
+    <p id="notice" role="status">Loading your outfit…</p>
+    <form hidden><input required placeholder="Paste a DCL Dresser 3D link" aria-label="3D link"><button>Load outfit</button></form>
+    <button id="capture" hidden>Take photo</button>
+    <div id="actions" hidden>
+      <div id="shareBlock">
+        <p id="hint"></p>
+        <button id="share"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M0 0h7.2L24 24h-7.2zM3.4 1.7h2.7l14.5 20.6h-2.7z"/><path d="M0 24 9.6 13l1.2 1.7L2.5 24zM13 9.5 21.4 0H24L14.2 11.2z"/></svg><span>Share on X</span></button>
+        <a id="draft" hidden target="_blank" rel="noopener noreferrer" href="__INTENT__">Open X draft ↗</a>
+        <p id="privacy" class="fine">Anyone with the link can see this look. Only you can publish your post.</p>
+        <button id="manual" hidden>Copy photo &amp; reopen X ↗</button>
+        <button id="retake">Adjust angle</button>
+      </div>
+      <div id="gameBlock">
+        <p>Copy the outfit link and open DCL Dresser. In the game, select <strong>3D links</strong>, paste the link and choose <strong>Try on</strong>.</p>
+        <button id="copy"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg><span>Copy outfit link</span></button>
+        <input hidden readonly aria-label="Outfit link" id="outfit" value="__LOOK__">
+        <a id="world" href="__WORLD_URL__" target="_blank" rel="noopener noreferrer">TRY DCL DRESSER IN DCL ↗</a>
+      </div>
+    </div>
+  </section>
+</main>
+<script type="module">
+/* look-parser */
+/* draft-script */
+const $ = selector => document.querySelector(selector)
+const frame = $('iframe'), photo = $('img'), notice = $('#notice')
+const viewer = 'https://wearable-preview.decentraland.org'
+const local = location.protocol !== 'https:'
+const session = location.pathname.startsWith('/s/')
+const returning = !session && !!$('#outfit').value
+if (!returning) $('h1').textContent = 'Share your look'
+const copyMode = session && location.hash === '#copy'
+$('#gameBlock').hidden = !returning && !copyMode
+$('#hint').hidden = returning
+let saved = returning
+let request, timer, png
+
+function showMode(interactive) {
+  if (interactive && !frame.hasAttribute("src")) frame.src = $('#outfit').value
+  frame.hidden = !interactive
+  photo.hidden = interactive
+  $('#still').setAttribute('aria-pressed', String(!interactive))
+  $('#rotate').setAttribute('aria-pressed', String(interactive))
+}
+$('#still').onclick = () => showMode(false)
+$('#rotate').onclick = () => showMode(true)
+
+function ready() {
+  clearTimeout(timer)
+  notice.textContent = ''
+  $('form').hidden = $('#capture').hidden = true
+  $('#mode').hidden = $('#actions').hidden = false
+  $('#retake').hidden = saved
+  $('#privacy').hidden = saved
+  $('#hint').textContent = 'Open a draft with your outfit link. The photo preview may appear after you post.'
+  $('#save').href = photo.src
+  if (local) {
+    $('#share span').textContent = 'Preview outfit page'
+    $('#hint').hidden = false
+    $('#hint').textContent = 'Local preview only. X needs a public outfit page.'
+    $('#privacy').hidden = true
+    if (saved) {
+      $('#share span').textContent = 'Share on X ↗'
+      $('#hint').textContent = 'Open this outfit in the online studio to share it on X.'
+      $('#share').onclick = () => window.open('https://dcl-dresser.vercel.app/#' + $('#outfit').value, '_blank', 'noopener,noreferrer')
+    }
+  }
+  showMode(false)
+}
+
+function fail(text) {
+  clearTimeout(timer)
+  request = null
+  notice.textContent = text
+  $('#capture').hidden = false
+  $('form').hidden = false
+}
+function capture() {
+  clearTimeout(timer)
+  notice.textContent = 'Taking your photo…'
+  $('#capture').hidden = true
+  request = String(performance.now())
+  frame.contentWindow.postMessage({
+    type: 'controller_request',
+    payload: { id: request, namespace: 'scene', method: 'getScreenshot', params: [1080, 1350] }
+  }, viewer)
+  timer = setTimeout(() => fail('Try again once the avatar appears.'), 15000)
+}
+window.addEventListener('message', async event => {
+  if (copyMode || event.origin !== viewer || event.source !== frame.contentWindow || saved) return
+  const {type, payload} = event.data || {}
+  if (type === 'load' && photo.hidden && !request) return capture()
+  if (type === 'error') return fail('Unable to load this look. Try another link.')
+  if (type !== 'controller_response' || !request || payload?.id !== request) return
+  clearTimeout(timer)
+  request = null
+  try {
+    if (!payload.ok || !payload.result.startsWith('data:image/png;base64,')) throw Error()
+    png = await (await fetch(payload.result)).blob()
+    if (photo.src) URL.revokeObjectURL(photo.src)
+    photo.src = URL.createObjectURL(png)
+    await photo.decode()
+    ready()
+  } catch {
+    fail('Could not capture this frame. Try again.')
+  }
+})
+$('#capture').onclick = capture
+$('#retake').onclick = () => {
+  showMode(true)
+  $('#actions').hidden = $('#mode').hidden = true
+  $('#capture').hidden = false
+  notice.textContent = 'Drag to rotate the avatar, then take another photo.'
+}
+
+function makeCard() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1200
+  canvas.height = 630
+  const ctx = canvas.getContext('2d')
+  const bg = ctx.createLinearGradient(500, 0, 1200, 630)
+  bg.addColorStop(0, '#391c53')
+  bg.addColorStop(1, '#100d18')
+  ctx.fillStyle = bg
+  ctx.fillRect(0, 0, 1200, 630)
+  ctx.drawImage(photo, 0, 0, 504, 630)
+  ctx.fillStyle = '#ff89a4'
+  ctx.font = 'bold 30px system-ui'
+  ctx.fillText('DCL DRESSER', 574, 154)
+  ctx.fillStyle = '#ffffff'
+  ctx.font = 'bold 86px system-ui'
+  ctx.fillText('Try my look', 570, 311, 560)
+  ctx.font = '38px system-ui'
+  ctx.fillText('in Decentraland', 574, 374)
+  ctx.fillStyle = '#ff89a4'
+  ctx.font = 'bold 32px system-ui'
+  ctx.fillText('View in 3D →', 574, 506)
+  return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(Error('PNG'))))
+}
+
+async function verifyPreview(url) {
+  for (const delay of [0, 250, 600, 1000]) {
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay))
+    const page = await fetch(url, {cache: 'no-store'})
+    if (!page.ok) continue
+    const head = new DOMParser().parseFromString(await page.text(), 'text/html')
+    const image = head.querySelector('meta[name="twitter:image"]')?.content
+    if (!image || new URL(image).origin !== location.origin) break
+    const preview = await fetch(image)
+    if (!preview.ok || preview.headers.get('content-type') !== 'image/png') continue
+    const blob = await preview.blob()
+    const header = new DataView(await blob.slice(0, 24).arrayBuffer())
+    if (header.byteLength < 24 || header.getUint32(0) !== 0x89504e47 || header.getUint32(4) !== 0x0d0a1a0a) continue
+    return
+  }
+  throw Error('Preview unavailable')
+}
+
+async function saveLook() {
+  if (saved) return $('#draft').href
+  const form = new FormData()
+  form.set('look', $('#outfit').value)
+  form.set('image', png, 'outfit.png')
+  form.set('card', await makeCard(), 'card.png')
+  const response = await fetch('/looks', {method: 'POST', body: form})
+  if (!response.ok) throw Error(response.status)
+  const {url, intent} = await response.json()
+  history.replaceState(null, '', url)
+  saved = true
+  $('#privacy').hidden = $('#retake').hidden = true
+  if (intent) $('#draft').href = intent
+  return intent
+}
+
+$('#share').onclick = () => openDraft(false)
+$('#manual').onclick = () => openDraft(true)
+async function openDraft(manual) {
+  $('#manual').disabled = $('#share').disabled = $('#retake').disabled = $('#copy').disabled = true
+  notice.textContent = saved ? (manual ? 'Copying photo…' : 'Opening X…') : 'Creating your outfit page…'
+  let tab
+  try {
+    if (local) {
+      await saveLook()
+      location.reload()
+      return
+    }
+    if (!manual) {
+      // Reserve the tab inside the click gesture, before network requests.
+      tab = openDraftTab()
+      const intent = await saveLook()
+      await verifyPreview(location.href)
+      const opened = navigateDraft(tab, intent)
+      $('#share').hidden = true
+      $('#draft').classList.add('primary')
+      notice.textContent = opened ? '' : 'Your draft is ready. Tap Open X draft below.'
+      $('#manual').hidden = false
+      $('#hint').hidden = false
+      $('#hint').textContent = 'The preview may appear after posting. To attach the photo yourself, copy it below and paste it in X (' + pasteKeys(navigator) + ').'
+      $('#draft').textContent = opened ? 'Reopen X draft ↗' : 'Open X draft ↗'
+      return
+    }
+    const image = png || fetch(photo.src).then(response => {
+      if (!response.ok) throw Error()
+      return response.blob()
+    })
+    const opened = await copyAndOpenX(image, saveLook(), navigator)
+    notice.textContent = opened ? 'Photo copied. Paste it into your X draft.' : 'Photo copied. Open the draft below and paste your photo.'
+  } catch (error) {
+    tab?.close()
+    const messages = {
+      409: 'This photo is already being saved. Try again shortly.',
+      429: 'Too many attempts. Try again in a minute.',
+      503: 'Sharing is temporarily unavailable. You can download your photo.',
+      507: 'The studio has reached its upload limit. You can still download your photo.'
+    }
+    notice.textContent = !saved ? (messages[error.message] || 'Could not save this outfit. Try again.') :
+      manual ? 'Could not copy. Download your photo and drag it into the X draft.' : 'Could not load the preview. Please try again.'
+  } finally {
+    $('#manual').disabled = $('#share').disabled = $('#retake').disabled = $('#copy').disabled = false
+    $('#draft').hidden = local || !saved
+  }
+}
+$('#copy').onclick = async () => {
+  const field = $('#outfit')
+  try {
+    await navigator.clipboard.writeText(field.value)
+    field.hidden = true
+    notice.textContent = ''
+    $('#copy span').textContent = 'Link copied ✓'
+    $('#copy').classList.add('done')
+    if (copyMode) { notice.textContent = 'Your 3D link is ready to share.'; return }
+    $('#gameBlock p').innerHTML = 'In DCL Dresser, open <strong>3D links</strong>, paste your link and choose <strong>Try on</strong>.'
+  } catch {
+    field.hidden = false
+    field.select()
+    notice.textContent = 'Copy the selected outfit link.'
+  }
+}
+function load(link) {
+  if (!dresserParser.parseLookLink(link)) return false
+  clearTimeout(timer)
+  $('form').hidden = $('#capture').hidden = true
+  notice.textContent = 'Loading your avatar…'
+  frame.src = link
+  $('#outfit').value = link
+  if (copyMode) {
+    // A clipboard fallback should still work if the 3D viewer never loads.
+    $('#actions').hidden = false
+    notice.textContent = ''
+  } else {
+    timer = setTimeout(() => fail('Still loading. Take a photo when the avatar appears.'), 45000)
+  }
+  return true
+}
+$('form').onsubmit = event => {
+  event.preventDefault()
+  if (!load($('form input').value.trim())) notice.textContent = 'Invalid outfit. Paste the complete link from Copy outfit link with up to 32 wearables.'
+}
+$(returning ? '#world' : '#share').classList.add('primary')
+if (returning || copyMode) $('#actions').prepend($('#gameBlock'))
+if (copyMode) {
+  $('h1').textContent = 'Copy your look'
+  $('#shareBlock').hidden = $('#world').hidden = true
+  $('#gameBlock p').textContent = 'Copy this link to share your outfit in 3D.'
+}
+if (returning) {
+  photo.src = photo.dataset.portrait
+  ready()
+} else if (!load(session ? $('#outfit').value : location.hash.slice(1))) {
+  $('form').hidden = false
+  notice.textContent = session ? 'This session expired. Select Share on X in the game to start again.' : 'Choose 3D links → Copy outfit link in DCL Dresser and paste it below.'
+}
+</script>
+</body>
+</html>
