@@ -1,23 +1,9 @@
-import { getRealm } from '~system/Runtime'
 import { copyToClipboard, openExternalUrl } from '~system/RestrictedActions'
 import { lookLink, parseLookLink } from './lookLink'
 import { itemUrn } from './marketplaceApi'
 import { getVisibleLook, wearLook } from './outfit'
 
-// Set to the HTTPS origin of the photo Worker once it is hosted.
-export let photoPage = ''
-
-export async function setupPhotoPage(): Promise<void> {
-  if (photoPage) return
-  try {
-    const { realmInfo } = await getRealm({})
-    if (realmInfo?.isPreview || realmInfo?.realmName === 'LocalPreview') {
-      photoPage = 'http://127.0.0.1:18927/?share'
-    }
-  } catch {
-    // The public 3D link still works if the realm is unavailable.
-  }
-}
+export const photoPage = 'https://dcl-dresser.vercel.app/'
 
 let photoMode = false
 

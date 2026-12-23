@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><!--card-tags-->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Try my look · DCL Dresser</title>
 <!--metadata-->
@@ -105,7 +105,11 @@ function ready() {
     $('#share').textContent = 'Preview outfit page'
     $('#hint').textContent = 'Local preview only. X needs a public outfit page.'
     $('#privacy').hidden = true
-    $('#share').hidden = saved
+    if (saved) {
+      $('#share').textContent = 'Share on X ↗'
+      $('#hint').textContent = 'Open this outfit in the online studio to share it on X.'
+      $('#share').onclick = () => window.open('https://dcl-dresser.vercel.app/#' + $('#outfit').value, '_blank', 'noopener,noreferrer')
+    }
   }
   showMode(false)
 }

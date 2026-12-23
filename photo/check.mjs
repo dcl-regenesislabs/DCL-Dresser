@@ -3,14 +3,19 @@ import assert from 'node:assert/strict'
 const id = process.argv[2]
 assert.match(id, /^v?[0-9a-f]{16}$/)
 const origin = process.argv[3] || 'http://127.0.0.1:18927'
-const url = origin + '/look/' + id
+const url = origin + (process.argv[4] || '/look/') + id
 const headers = { 'User-Agent': 'Twitterbot/1.0' }
 const response = await fetch(url, {headers})
 assert.equal(response.status, 200)
 const html = await response.text()
 const wide = id.startsWith('v')
-const card = url + (wide ? '.card.png' : '.png')
+const card = wide ? origin + '/outfit-' + id + '.png' : url + '.png'
 assert.ok(html.includes(`name="twitter:card" content="${wide ? 'summary_large_image' : 'summary'}"`))
+assert.ok(html.includes(`rel="canonical" href="${url}"`))
+assert.ok(html.includes(`name="twitter:image:src" content="${card}"`))
+const robots = await fetch(origin + '/robots.txt', {headers})
+assert.equal(robots.status, 200)
+assert.match(await robots.text(), /Allow: \//)
 if (wide) {
   const response = await fetch(card, {headers})
   assert.equal(response.headers.get('content-type'), 'image/png')

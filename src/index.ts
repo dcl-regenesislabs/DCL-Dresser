@@ -5,7 +5,6 @@ import { setupEmoteStreet } from './emoteStreet'
 import { setupMirrorCamera } from './mirrorCamera'
 import { setupMusic } from './music'
 import { setupOutfit } from './outfit'
-import { setupPhotoPage } from './share'
 import { setupSharedLooks } from './sharedLooks'
 import { setupSpotlights } from './spotlights'
 import { setupStreetLife } from './streetLife'
@@ -31,7 +30,6 @@ export async function main(): Promise<void> {
   setupOutfit()
   setupSharedLooks()
   setupMirrorCamera()
-  void setupPhotoPage()
   setupUi()
   loadCatalog()
 }

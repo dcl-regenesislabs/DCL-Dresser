@@ -7,6 +7,10 @@
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "@vercel/blob": "^3.0.1"
   }
 }
