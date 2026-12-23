@@ -55,7 +55,8 @@ aside p,.fine{font-size:14px;color:#c3b8d1;margin:10px 0}
     <div id="actions" hidden>
       <div id="shareBlock">
         <p id="hint"></p>
-        <button id="share">Copy &amp; post on X ↗</button>
+        <button id="share">Share on X ↗</button>
+        <button id="manual" hidden>Copy photo &amp; reopen X ↗</button>
         <a id="draft" hidden target="_blank" rel="noopener noreferrer" href="__INTENT__">Open X draft ↗</a>
         <div class="row">
           <button id="retake">Adjust angle</button>
@@ -98,7 +99,7 @@ function ready() {
   $('#mode').hidden = $('#actions').hidden = false
   $('#retake').hidden = saved
   $('#privacy').hidden = saved
-  $('#hint').textContent = pasteHint(navigator)
+  $('#hint').textContent = 'X may show a preview of your look. If it doesn’t, come back to copy the photo.'
   $('#save').href = photo.src
   if (local) {
     $('#share').textContent = 'Preview outfit page'
@@ -154,11 +155,37 @@ $('#retake').onclick = () => {
   notice.textContent = 'Drag to rotate the avatar, then take another photo.'
 }
 
+function makeCard() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1200
+  canvas.height = 630
+  const ctx = canvas.getContext('2d')
+  const bg = ctx.createLinearGradient(500, 0, 1200, 630)
+  bg.addColorStop(0, '#391c53')
+  bg.addColorStop(1, '#100d18')
+  ctx.fillStyle = bg
+  ctx.fillRect(0, 0, 1200, 630)
+  ctx.drawImage(photo, 0, 0, 504, 630)
+  ctx.fillStyle = '#ff89a4'
+  ctx.font = 'bold 30px system-ui'
+  ctx.fillText('DCL DRESSER', 574, 154)
+  ctx.fillStyle = '#ffffff'
+  ctx.font = 'bold 86px system-ui'
+  ctx.fillText('Try my look', 570, 311, 560)
+  ctx.font = '38px system-ui'
+  ctx.fillText('in Decentraland', 574, 374)
+  ctx.fillStyle = '#ff89a4'
+  ctx.font = 'bold 32px system-ui'
+  ctx.fillText('View in 3D →', 574, 506)
+  return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(Error('PNG'))))
+}
+
 async function saveLook() {
   if (saved) return $('#draft').href
   const form = new FormData()
   form.set('look', $('#outfit').value)
   form.set('image', png, 'outfit.png')
+  form.set('card', await makeCard(), 'card.png')
   const response = await fetch('/looks', {method: 'POST', body: form})
   if (!response.ok) throw Error(response.status)
   const {url, intent} = await response.json()
@@ -169,13 +196,23 @@ async function saveLook() {
   return intent
 }
 
-$('#share').onclick = async () => {
-  $('#share').disabled = $('#retake').disabled = $('#copy').disabled = true
-  notice.textContent = saved ? 'Copying photo…' : 'Creating your outfit page…'
+$('#share').onclick = () => openDraft(false)
+$('#manual').onclick = () => openDraft(true)
+async function openDraft(manual) {
+  $('#manual').disabled = $('#share').disabled = $('#retake').disabled = $('#copy').disabled = true
+  notice.textContent = saved ? (manual ? 'Copying photo…' : 'Opening X…') : 'Creating your outfit page…'
   try {
     if (local) {
       await saveLook()
       location.reload()
+      return
+    }
+    if (!manual) {
+      const intent = await saveLook()
+      window.open(intent, '_blank', 'noopener,noreferrer')
+      notice.textContent = 'If X didn’t open, use Open X draft.'
+      $('#manual').hidden = false
+      $('#hint').textContent = 'Missing preview? Copy the photo and paste it in X (' + pasteKeys(navigator) + ').'
       return
     }
     const image = png || fetch(photo.src).then(response => {
@@ -188,7 +225,7 @@ $('#share').onclick = async () => {
     notice.textContent = !saved ? (error.message === '429' ? 'Try again in a minute.' : 'Could not save this outfit. Try again.') :
       'Could not copy. Download your photo and drag it into the X draft.'
   } finally {
-    $('#share').disabled = $('#retake').disabled = $('#copy').disabled = false
+    $('#manual').disabled = $('#share').disabled = $('#retake').disabled = $('#copy').disabled = false
     $('#draft').hidden = local || !saved
   }
 }

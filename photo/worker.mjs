@@ -5,6 +5,15 @@ import { parseLookLink, xIntent, WORLD_URL } from '../src/lookLink.ts'
 const html = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }
 const missing = () => new Response('Look not found', { status: 404 })
 
+async function pngBytes(file, width, height) {
+  if (!(file instanceof File) || file.type !== 'image/png' || file.size < 64) return null
+  const bytes = await file.arrayBuffer()
+  const header = new DataView(bytes)
+  if (header.getUint32(0) !== 0x89504e47 || header.getUint32(4) !== 0x0d0a1a0a ||
+      header.getUint32(12) !== 0x49484452 || header.getUint32(16) !== width || header.getUint32(20) !== height) return null
+  return bytes
+}
+
 async function save(request, env, origin) {
   if (request.headers.get('Origin') !== origin) return new Response(null, { status: 403 })
   const length = Number(request.headers.get('Content-Length'))
@@ -13,17 +22,16 @@ async function save(request, env, origin) {
   if (!success) return new Response('Try again in a minute', { status: 429 })
   const form = await request.formData().catch(() => null)
   const link = form?.get('look')
-  const file = form?.get('image')
   const invalid = () => new Response('Invalid outfit or photo', { status: 400 })
-  if (typeof link !== 'string' || !parseLookLink(link) || !(file instanceof File) || file.type !== 'image/png') return invalid()
-  const bytes = await file.arrayBuffer()
-  const header = new DataView(bytes)
-  if (bytes.byteLength < 64 || header.getUint32(0) !== 0x89504e47 || header.getUint32(4) !== 0x0d0a1a0a ||
-      header.getUint32(12) !== 0x49484452 || header.getUint32(16) !== 1080 || header.getUint32(20) !== 1350) return invalid()
+  if (typeof link !== 'string' || !parseLookLink(link)) return invalid()
+  const portrait = await pngBytes(form.get('image'), 1080, 1350)
+  const card = await pngBytes(form.get('card'), 1200, 630)
+  if (!portrait || !card) return invalid()
 
-  const id = crypto.randomUUID().replaceAll('-', '').slice(0, 16)
+  // Legacy IDs only have one PNG. Prefix new IDs to avoid a storage read for metadata.
+  const id = 'v' + crypto.randomUUID().replaceAll('-', '').slice(0, 16)
   const store = env.CARDS ?? env.LOOKS
-  await store.put(id + '.png', bytes)
+  await Promise.all([store.put(id + '.png', portrait), store.put(id + '.card.png', card)])
   await store.put(id, link)
   const url = origin + '/look/' + id
   return Response.json({ url, intent: origin.startsWith('https://') ? xIntent(url) : null }, { status: 201 })
@@ -31,7 +39,8 @@ async function save(request, env, origin) {
 
 function page(url = '', link = '') {
   const escape = s => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
-  const image = url + '.png'
+  const wide = url.includes('/look/v')
+  const image = url + (wide ? '.card.png' : '.png')
   const metadata = url ? `
 <meta property="og:title" content="Try my look · DCL Dresser">
 <meta property="og:type" content="website">
@@ -39,7 +48,8 @@ function page(url = '', link = '') {
 <meta property="og:description" content="Rotate this outfit in 3D and try it on in DCL Dresser.">
 <meta property="og:image" content="${escape(image)}">
 <meta property="og:image:type" content="image/png">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="${wide ? 'summary_large_image' : 'summary'}">
+${wide ? '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' : ''}
 <meta name="twitter:title" content="Try my look · DCL Dresser">
 <meta name="twitter:description" content="View this outfit in 3D and visit DCL Dresser.">
 <meta name="twitter:image" content="${escape(image)}">
@@ -73,7 +83,7 @@ export default {
       }
       return page()
     }
-    const match = pathname.match(/^\/look\/([a-f0-9]{16})(\.png)?$/)
+    const match = pathname.match(/^\/look\/(v?[a-f0-9]{16})((?:\.card)?\.png)?$/)
     if (!match) return missing()
     const [, id, extension] = match
     const key = id + (extension || '')
