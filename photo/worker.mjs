@@ -1,7 +1,12 @@
 import studio from './index.html'
 import draftScript from './draft.browser.js'
-import { parseLookLink, xIntent } from '../src/lookLink.ts'
+import { parseLookLink, xIntent, POST_TEXT, WORLD_URL } from '../src/lookLink.ts'
 
+const studioHtml = studio
+  .replace('/* draft-script */', () => draftScript)
+  .replaceAll('__WORLD_URL__', WORLD_URL)
+  .replaceAll('__POST_TEXT__', POST_TEXT)
+  .replaceAll('__INTENT__', xIntent())
 const html = { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff' }
 const cached = { 'Cache-Control': 'public, max-age=86400, immutable' }
 const missing = () => new Response('Look not found', { status: 404 })
@@ -27,28 +32,28 @@ async function save(request, env, origin) {
   await store.put(id + '.png', bytes)
   await store.put(id, link)
   const url = origin + '/look/' + id
-  return Response.json({ url, intent: xIntent(url) }, { status: 201 })
+  return Response.json({ url, intent: xIntent() }, { status: 201 })
 }
 
 function page(url, link) {
-  const intent = xIntent(url.startsWith('https://') ? url : '')
+  const intent = xIntent()
   const image = url + '.png'
   const safeLink = link.replaceAll('&', '&amp;')
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Try my look · DCL Dresser</title>
-<meta property="og:title" content="Try my look · DCL Dresser">
+<title>Outfit · DCL Dresser</title>
+<meta property="og:title" content="Outfit · DCL Dresser">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${url}">
-<meta property="og:description" content="Explore this outfit in 3D and try it on in Decentraland.">
+<meta property="og:description" content="Explore this look in 3D and create your own in DCL Dresser.">
 <meta property="og:image" content="${image}">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:alt" content="Decentraland avatar wearing the shared outfit">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:description" content="Explore this outfit in 3D and try it on in Decentraland.">
-<meta name="twitter:title" content="Try my look · DCL Dresser">
+<meta name="twitter:description" content="Explore this look in 3D and create your own in DCL Dresser.">
+<meta name="twitter:title" content="Outfit · DCL Dresser">
 <meta name="twitter:image" content="${image}">
 <meta name="twitter:image:alt" content="Decentraland avatar wearing the shared outfit">
 <style>
@@ -57,12 +62,13 @@ img{width:100%;border-radius:20px}a,button{display:inline-block;background:#eb31
 button{background:#342a46}p{color:#c9bfd7}input{width:95%}
 </style></head>
 <body><img src="${image}" alt="Shared DCL Dresser outfit">
-<a href="${safeLink}">View in 3D</a><button id="copy">Copy outfit link</button>
+<a href="${WORLD_URL}" target="_blank" rel="noopener noreferrer">Enter DCL Dresser ↗</a>
+<a href="${safeLink}" target="_blank" rel="noopener noreferrer">View outfit in 3D ↗</a>
 <a id="download" href="${image}" download="DCL-Dresser.png">Download PNG</a>
 <button id="attach">Copy photo &amp; open X</button>
-<span id="manual" hidden><a href="${intent}">Open X</a></span>
+<span id="manual" hidden><a href="${intent}" target="_blank" rel="noopener noreferrer">Open X draft ↗</a></span>
 <p id="hint" role="status"></p>
-<p>To try it on, paste the outfit link into Share → Try on in DCL Dresser.</p>
+<button id="copy">Copy 3D link</button>
 <input hidden readonly aria-label="Outfit link" value="${safeLink}">
 <script>
 ${draftScript}
@@ -75,6 +81,8 @@ document.querySelector('#attach').onclick = async () => {
       return response.blob()
     })
     await copyAndOpenX(photo, '${intent}')
+    hint.textContent = 'Photo copied. ' + pasteHint(navigator)
+    document.querySelector('#manual').hidden = false
   } catch {
     hint.textContent = 'Clipboard unavailable. Download the PNG and drag it into your X draft.'
     document.querySelector('#manual').hidden = false
@@ -99,24 +107,7 @@ export default {
     const { pathname, origin } = new URL(request.url)
     if (pathname === '/looks' && request.method === 'POST') return save(request, env, origin)
     if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405 })
-    // A temporary public studio can handle X drafts without rebuilding the scene.
-    // The browser carries the outfit fragment through the redirect.
-    if (pathname === '/' && origin === 'http://127.0.0.1:18927' &&
-        new URL(request.url).searchParams.get('draft') === 'x' &&
-        Date.now() < Date.parse(env.PREVIEW_UNTIL) &&
-        /^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/.test(env.PREVIEW_ORIGIN)) {
-      try {
-        const check = await fetch(env.PREVIEW_ORIGIN, {
-          method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(3000)
-        })
-        if (check.ok) return new Response(null, { status: 302, headers: {
-          Location: env.PREVIEW_ORIGIN + '/?draft=x', 'Cache-Control': 'no-store'
-        } })
-      } catch {
-        // Keep local card generation available while the preview host is offline.
-      }
-    }
-    if (pathname === '/') return new Response(studio.replace('/* draft-script */', () => draftScript), { headers: html })
+    if (pathname === '/') return new Response(studioHtml, { headers: { ...html, 'Cache-Control': 'no-store' } })
     const match = pathname.match(/^\/look\/([a-f0-9]{16})(\.png)?$/)
     if (!match) return missing()
     const [, id, extension] = match

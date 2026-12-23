@@ -5,7 +5,7 @@ import { itemUrn } from './marketplaceApi'
 import { getVisibleLook, wearLook } from './outfit'
 
 // Set to the HTTPS origin of the photo Worker once it is hosted.
-export let photoPage = ''
+let photoPage = ''
 
 export async function setupPhotoPage(): Promise<void> {
   if (photoPage) return
@@ -42,11 +42,14 @@ export function openShare(): void {
   share = { link, message: link ? '' : 'No outfit available to share.', input: '' }
 }
 
-// Open the browser directly from the user gesture. Only X can publish the draft.
+function shareUrl(link: string): string {
+  return photoPage ? photoPage + '#' + link : xIntent()
+}
+
 export async function postOnX(): Promise<void> {
   const link = visibleLink()
   if (!link) return openShare()
-  const url = photoPage ? photoPage + '?draft=x#' + link : xIntent(link)
+  const url = shareUrl(link)
   try {
     if ((await openExternalUrl({ url })).success) return
   } catch {
@@ -68,7 +71,7 @@ export async function shareAction(action: 'copy' | 'preview' | 'x'): Promise<voi
       await copyToClipboard({ text: dialog.link })
       dialog.message = '3D link copied!'
     } else {
-      const url = action === 'preview' ? dialog.link : photoPage ? photoPage + '#' + dialog.link : xIntent(dialog.link)
+      const url = action === 'preview' ? dialog.link : shareUrl(dialog.link)
       const result = await openExternalUrl({ url })
       if (!result.success) dialog.message = 'Link not opened. Try copying it instead.'
     }

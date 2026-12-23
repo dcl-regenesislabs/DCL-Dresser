@@ -1,19 +1,13 @@
-# DCL Dresser share cards
+# DCL Dresser photo sharing
 
-Use Node 22. Inside this directory, run `npm ci` followed by `npm run dev`. Start the Bevy preview separately from the project root. Choose Share → Share card or open http://127.0.0.1:18927/ and paste a Dresser 3D link. Wrangler stores test data under .wrangler. Local links cannot be fetched by X.
+Run `npm ci` and `npm run dev` here, then start Bevy from the project root. The preview uses http://127.0.0.1:18927/. Select **Share on X** or paste a 3D link into the studio. Run `node --experimental-strip-types --test photo/draft.test.mjs tests/lookLink.test.mjs` from the project root to test sharing.
 
-The official Wearable Preview iframe renders a 1080 × 1350 PNG. Create share card saves a landscape 1200 × 630 PNG and the outfit link in R2. The Worker serves a public HTML page with Open Graph and X metadata at /look/:id, and a PNG at /look/:id.png. The X draft contains the page URL. X controls when and whether it displays the image. Nothing posts automatically.
+The official Wearable Preview iframe renders a 1080 × 1350 PNG. The studio stays open for review. **Copy photo & open X** copies that PNG and opens a separate tab with the invitation and World URL configured in src/lookLink.ts. Paste into X to attach the photo. If copying fails, download the PNG and drag it into X. Nothing posts automatically.
+
+**3D links** in the scene is for viewing and importing the exact outfit. The World URL opens the venue without equipping any items. The public studio also offers optional outfit pages. Only creating a page uploads the 1200 × 630 card and 3D link to the Worker. Existing /look/:id pages retain their PNG and social metadata.
 
 ## Hosting
 
-Use an authenticated Cloudflare account with R2 enabled. Run `npx wrangler r2 bucket create dcl-dresser-looks` once, then `npm run deploy`. Set photoPage in ../src/share.ts to the resulting HTTPS URL with a trailing slash and rebuild the scene. The bucket itself should stay private.
+Local photo sharing needs no Cloudflare account. For a public studio, deploy wrangler.kv.jsonc with Workers KV or wrangler.jsonc with an R2 bucket named dcl-dresser-looks. Configure photoPage in src/share.ts with the persistent HTTPS origin and trailing slash before building the scene. Without a configured public studio, the deployed scene opens a text-only X draft. Never commit a temporary URL or claim token.
 
-The upload endpoint accepts anonymous submissions. It limits request size and rate and checks the link and PNG header. It cannot prove the image matches the look. Before opening it to a public audience, configure abuse controls and storage retention for your account. Both objects (id and id.png) remain until removed. Clearing them does not clear external caches.
-
-Post on X opens `/?draft=x#<3D link>` directly. This mode saves a public card automatically before opening the X composer. Canceling the draft does not remove the card. Local development omits the private URL from the draft. The studio attempts to copy a PNG before opening X. If the write fails or stalls, use Copy photo & open X. On success, the editable draft includes a localized paste shortcut. Delete that line before posting. The browser cannot attach the PNG directly through X Web Intent. Share → Share card keeps manual camera controls and waits for an explicit save.
-
-## KV test deployment
-
-Use the separate wrangler.kv.jsonc configuration for Workers KV. This stores two keys per card. For a temporary deployment, run `npx wrangler deploy --temporary --config wrangler.kv.jsonc` after accepting the Cloudflare terms. Keep the claim URL private and check the reported expiration. Temporary links expire unless the account is claimed.
-
-To test the public composer from Bevy without changing the scene, set PREVIEW_ORIGIN (HTTPS workers.dev origin without trailing slash) and PREVIEW_UNTIL (ISO UTC expiry) in photo/.dev.vars. Restart the local Worker if necessary. Only Post on X redirects to the public studio. Regular Share stays local. Remove the overrides when done.
+The upload endpoint accepts anonymous submissions and limits request size and rate. It checks the link and PNG header but cannot prove that the image matches the look. Configure abuse controls and storage retention before a public launch. Each optional card stores two keys until removed. Clearing them does not clear external caches.

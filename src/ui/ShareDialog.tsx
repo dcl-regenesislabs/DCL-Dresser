@@ -1,6 +1,6 @@
 import ReactEcs, { Input, UiEntity } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
-import { closeShare, importLook, photoPage, share, shareAction } from '../share'
+import { closeShare, importLook, share, shareAction } from '../share'
 import { Btn, COLORS, PANEL_BG, Row, Text } from './theme'
 
 export function ShareDialog() {
@@ -26,7 +26,7 @@ export function ShareDialog() {
         <Row height={60}>
           <Btn id="share-copy" label="Copy 3D link" {...action} active onClick={() => shareAction('copy')} />
           <Btn id="share-preview" label="Preview in 3D" {...action} onClick={() => shareAction('preview')} />
-          <Btn id="share-x" label={photoPage ? 'Share card' : 'Share on X'} {...action} onClick={() => shareAction('x')} />
+          <Btn id="share-x" label="Share on X" {...action} onClick={() => shareAction('x')} />
         </Row>
         <UiEntity uiTransform={{ height: 2, margin: { top: 16, bottom: 12 } }} uiBackground={{ color: COLORS.line }} />
         <Text value="<b>Try a shared outfit</b>" size={19} height={38} />

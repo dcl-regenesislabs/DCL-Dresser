@@ -2,53 +2,67 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Outfit photo · DCL Dresser</title>
+<title>Share your look · DCL Dresser</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(ellipse at 25% 40%,#33164c,transparent 65%),#100d18;color:#fff;font:16px/1.5 system-ui;display:grid;place-items:center;min-height:100svh;padding:24px}
-main{width:min(920px,100%);display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:6%}
+main{width:min(930px,100%);display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%}
 figure{position:relative;margin:0;aspect-ratio:4/5;border-radius:24px;overflow:hidden;background:#24202e}
 iframe,img{position:absolute;inset:0;width:100%;height:100%;border:0}
-small{color:#ff718d;font-weight:800;letter-spacing:.16em}
-h1{font-size:clamp(36px,5vw,60px);line-height:1.05;letter-spacing:-.05em;margin:18px 0}
-p{color:#c9bfd7;margin:18px 0}
-button,a,input{display:block;text-align:center;width:100%;padding:14px;border-radius:14px;background:#342a46;color:white;border:0;font:inherit;font-weight:650;margin:10px 0;text-decoration:none}
+small{color:#ff88a1;font-weight:800;letter-spacing:.16em}
+h1{font-size:clamp(36px,4vw,52px);line-height:1.1;letter-spacing:-.04em;margin:12px 0 24px}
+p{color:#ded3e9;margin:14px 0}
+button,a,input{display:block;text-align:center;width:100%;padding:13px;border-radius:14px;background:#342a46;color:white;border:0;font:inherit;font-weight:650;margin:10px 0;text-decoration:none}
 button,a{cursor:pointer}
 button:hover,a:hover{filter:brightness(1.18)}
-#publish,#draft{background:#eb315d}
-#retake{background:transparent;color:#ded0ff}
-[hidden]{display:none}
-@media(max-width:680px){main{grid-template-columns:1fr;gap:24px}figure{width:min(100%,40vh);margin:auto}}
+button:disabled{opacity:.65;cursor:wait}
+#share,#capture,form button{background:#dd2251}
+.secondary{display:flex;gap:10px;font-size:14px}
+.secondary>*{margin:0}
+article{padding:18px;background:#ffffff09;border:1px solid #ffffff20;border-radius:16px;overflow-wrap:anywhere}
+article a, #world {text-align:left;color:#ff97b1;padding:0;background:none;font-weight:500;margin:6px 0 0;font-size:14px}
+article a:hover,#world:hover{text-decoration:underline}
+#world{margin-top:24px}#draft{background:none;padding:0;font-size:14px;color:#ff97b1}
+summary{cursor:pointer;color:#c9bfd7;font-size:14px;margin-top:18px}
+details p{font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:680px){main{grid-template-columns:1fr;gap:20px}figure{width:min(100%,34vh);margin:auto}h1{margin:6px 0 14px}}
 </style>
 <main>
-  <figure><iframe title="Interactive outfit" referrerpolicy="no-referrer"></iframe><img hidden alt="Captured outfit"></figure>
+  <figure><iframe title="Interactive outfit" referrerpolicy="no-referrer"></iframe><img hidden alt="Your outfit photo"></figure>
   <section>
-    <small>DCL DRESSER &nbsp; / &nbsp; PHOTO</small>
-    <h1>Your outfit</h1>
+    <small>DCL DRESSER</small>
+    <h1>Share your look</h1>
+    <article hidden>__POST_TEXT__<a href="__WORLD_URL__" target="_blank" rel="noopener noreferrer">__WORLD_URL__</a></article>
     <p role="status">Loading your avatar…</p>
     <form hidden><input required placeholder="Paste a DCL Dresser 3D link" aria-label="3D link"><button>Load outfit</button></form>
     <div id="actions" hidden>
-      <button id="retry" hidden>Copy photo &amp; open X</button>
-      <button id="publish">Create share card</button>
-      <a id="card" hidden target="_blank" rel="noopener noreferrer">View card</a>
-      <button id="copy">Copy PNG</button>
-      <a id="save" download="DCL-Dresser.png">Download PNG</a>
-      <a id="draft" hidden target="_blank" rel="noopener noreferrer" href="https://twitter.com/intent/tweet?text=My%20look%20in%20DCL%20Dresser%20%23Decentraland%20%23DCLDresser">Open X draft</a>
-      <button id="retake">Adjust camera angle</button>
+      <button id="share">Copy photo &amp; open X ↗</button>
+      <a id="draft" hidden target="_blank" rel="noopener noreferrer" href="__INTENT__">X didn’t open? Open draft ↗</a>
+      <div class="secondary">
+        <button id="retake">Adjust angle</button>
+        <a id="save" download="DCL-Dresser.png">Download photo</a>
+      </div>
+      <details>
+        <summary>Share this exact outfit in 3D</summary>
+        <p id="info">Create a public page with your photo and a link to the 3D viewer. This is optional and separate from your X post.</p>
+        <button id="copy3d">Copy 3D link</button>
+        <button id="publish">Create public outfit page</button>
+        <a id="card" hidden target="_blank" rel="noopener noreferrer">View outfit page ↗</a>
+      </details>
     </div>
     <button id="capture" hidden>Take photo</button>
+    <a id="world" href="__WORLD_URL__" target="_blank" rel="noopener noreferrer">Visit DCL Dresser in Decentraland ↗</a>
   </section>
 </main>
 <script type="module">
 /* draft-script */
 const $ = selector => document.querySelector(selector)
-const frame = $('iframe'), photo = $('img'), message = $('p')
+const frame = $('iframe'), photo = $('img'), message = $('[role=status]')
 const viewer = 'https://wearable-preview.decentraland.org'
 const local = ['localhost','127.0.0.1'].includes(location.hostname)
-let autoDraft = new URLSearchParams(location.search).get('draft') === 'x' && !!location.hash
 let request, timer, png
 function fail(text) {
-  autoDraft = false
   clearTimeout(timer)
   request = null
   message.textContent = text
@@ -83,23 +97,21 @@ window.addEventListener('message', async event => {
     $('#save').href = photo.src
     $('form').hidden = $('#capture').hidden = $('#draft').hidden = true
     photo.hidden = false
-    if (autoDraft) {
-      autoDraft = false
-      return createCard(true)
-    }
-    $('#actions').hidden = false
+    $('#actions').hidden = $('article').hidden = false
     $('#card').hidden = true
-    $('#retry').hidden = true
-    $('#publish').hidden = false
-    message.textContent = local ? 'Preview a local card. X needs a public URL to show it.' :
-      'Create a public link with this photo and outfit, then open your X draft.'
+    $('details').open = false
+    $('#publish').hidden = local
+    $('#copy3d').textContent = 'Copy 3D link'
+    $('#info').textContent = 'Anyone with the 3D link can rotate and view this outfit.' +
+      (local ? '' : ' Creating a public page also stores the photo online.')
+    message.textContent = pasteHint(navigator)
   } catch {
     fail('Could not capture this frame. Try again.')
   }
 })
 $('#capture').onclick = capture
 $('#retake').onclick = () => {
-  photo.hidden = $('#actions').hidden = true
+  photo.hidden = $('#actions').hidden = $('article').hidden = true
   $('#capture').hidden = false
   message.textContent = 'Drag to rotate your avatar, then take another photo.'
 }
@@ -128,56 +140,47 @@ async function renderCard() {
   ctx.fillText('View in 3D →', 578, 504)
   return new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
 }
-$('#publish').onclick = () => createCard(false)
-async function createCard(openDraft) {
+$('#share').onclick = async () => {
+  const button = $('#share')
+  button.disabled = true
+  try {
+    await copyAndOpenX(png, $('#draft').href)
+    message.textContent = 'Photo copied. ' + pasteHint(navigator)
+  } catch {
+    message.textContent = 'Could not copy. Download your photo and drag it into the X draft.'
+  } finally {
+    button.disabled = false
+    $('#draft').hidden = false
+  }
+}
+$('#copy3d').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(frame.src)
+    $('#copy3d').textContent = '3D link copied'
+    message.textContent = 'The 3D link is on your clipboard. Copy the photo again before pasting it in X.'
+  } catch {
+    $('#info').textContent = 'Could not copy the link. Use 3D links in DCL Dresser.'
+  }
+}
+$('#publish').onclick = async () => {
+  const info = $('#info')
   $('#publish').disabled = $('#retake').disabled = true
-  message.textContent = 'Creating your card…'
+  info.textContent = 'Creating your outfit page…'
   try {
     const form = new FormData()
     form.set('look', frame.src)
     form.set('image', await renderCard(), 'outfit.png')
     const response = await fetch('/looks', {method: 'POST', body: form})
     if (!response.ok) throw Error(response.status)
-    const {url, intent} = await response.json()
-    const target = local ? 'https://twitter.com/intent/tweet?text=My%20look%20in%20DCL%20Dresser' : intent
+    const {url} = await response.json()
     $('#card').href = url
     $('#card').hidden = false
     $('#publish').hidden = true
-    $('#draft').href = target
-    $('#draft').hidden = false
-    const retry = $('#retry')
-    retry.hidden = false
-    retry.onclick = async () => {
-      try {
-        await copyAndOpenX(png, target)
-      } catch {
-        message.textContent = 'Clipboard unavailable. Download the PNG and drag it into your X draft.'
-      }
-    }
-    if (openDraft) {
-      message.textContent = 'Copying your photo…'
-      try {
-        await copyAndOpenX(png, target)
-      } catch {
-        $('#actions').hidden = false
-        message.textContent = 'Click Copy photo & open X to allow clipboard access.'
-      }
-    } else {
-      message.textContent = pasteHint(navigator)
-    }
+    info.textContent = 'Your public outfit page is ready.'
   } catch (error) {
-    $('#actions').hidden = false
-    message.textContent = error.message === '429' ? 'Try again in a minute.' : 'Could not save your card. Try again or download the PNG.'
+    info.textContent = error.message === '429' ? 'Try again in a minute.' : 'Could not create your outfit page. Try again.'
   } finally {
     $('#publish').disabled = $('#retake').disabled = false
-  }
-}
-$('#copy').onclick = async () => {
-  try {
-    await navigator.clipboard.write([new ClipboardItem({'image/png': png})])
-    message.textContent = 'Photo copied!'
-  } catch {
-    message.textContent = 'Clipboard unavailable. Download the PNG instead.'
   }
 }
 function load(link) {
@@ -200,11 +203,9 @@ $('form').onsubmit = event => {
   if (!load($('input').value.trim())) message.textContent = 'Use the full link from Copy 3D link.'
 }
 const initialLook = location.hash.slice(1)
-if (autoDraft) history.replaceState(null, '', location.pathname + location.hash)
 if (!load(initialLook)) {
-  autoDraft = false
   $('form').hidden = false
-  message.textContent = 'Choose Share → Copy 3D link in DCL Dresser and paste it below.'
+  message.textContent = 'Choose 3D links → Copy 3D link in DCL Dresser and paste it below.'
 }
 </script>
 </html>

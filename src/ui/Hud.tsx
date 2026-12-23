@@ -43,8 +43,8 @@ function Dock(props: { onOpen: () => void }) {
       <Btn id="hud-save" label="Save" width={70} {...small} onClick={saveCurrentLook} />
       <UiEntity uiTransform={{ width: 2, height: 30, margin: { left: 8, right: 8 } }} uiBackground={{ color: COLORS.line }} />
       <Btn id="hud-photo" label="Photo" width={76} {...small} onClick={() => setPhotoMode(true)} />
-      <Btn id="hud-post-x" label="Post on X" width={102} {...small} active onClick={postOnX} />
-      <Btn id="hud-share" label="Share" width={76} {...small} onClick={openShare} />
+      <Btn id="hud-post-x" label="Share on X" width={102} {...small} active onClick={postOnX} />
+      <Btn id="hud-share" label="3D links" width={86} {...small} onClick={openShare} />
       <Btn id="hud-music" label={isMusicOn() ? 'Music on' : 'Music off'} width={104} {...small} onClick={toggleMusic} />
     </Panel>
   )

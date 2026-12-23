@@ -89,8 +89,8 @@ function ToolRail() {
       <Tool id="reset" label="Reset" disabled={!isModified()} onClick={resetToProfile} />
       <Divider />
       <Tool id="photo" label="Photo" onClick={() => setPhotoMode(true)} />
-      <Tool id="post-x" label="Post on X" active onClick={postOnX} />
-      <Tool id="share" label="Share" onClick={openShare} />
+      <Tool id="post-x" label="Share on X" active onClick={postOnX} />
+      <Tool id="share" label="3D links" onClick={openShare} />
     </UiEntity>
   )
 }

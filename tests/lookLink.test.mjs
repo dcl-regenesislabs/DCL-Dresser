@@ -15,7 +15,7 @@ const look = {
   ]
 }
 
-test('viewer, X and import receive the same outfit', () => {
+test('viewer and import receive the same outfit', () => {
   const link = lookLink(look)
   const params = new URL(link).searchParams
   assert.deepEqual(params.getAll('urn'), [base + 'eyes_00', look.items[1].urn])
@@ -24,7 +24,6 @@ test('viewer, X and import receive the same outfit', () => {
   assert.equal(params.get('eyes'), '0000ff')
   assert.equal(params.get('bodyShape'), look.bodyShape)
   assert.ok(!link.includes('private'))
-  assert.equal(new URL(xIntent(link)).searchParams.get('url'), link)
   assert.equal(lookLink(parseLookLink(link)), link)
 })
 
@@ -43,4 +42,12 @@ test('accepts up to 32 wearables and rejects parameter injection', () => {
   assert.equal(parseLookLink(link).items.length, 32)
   assert.equal(parseLookLink(link + '&urn=' + base + 'extra'), null)
   assert.equal(lookLink({ ...look, items: [{ urn: base + 'hat&url=example' }] }), null)
+})
+
+test('X post invites the reader to the Dresser World with one clean link', () => {
+  const draft = new URL(xIntent())
+  const text = draft.searchParams.get('text')
+  assert.deepEqual(text.match(/https?:\/\/\S+/g), ['https://decentraland.org/play/?realm=pepino.dcl.eth'])
+  assert.doesNotMatch(text, /workers.dev|clipboard|paste|Ctrl|⌘|Borrá|Pegá/i)
+  assert.equal(draft.searchParams.has('url'), false)
 })
