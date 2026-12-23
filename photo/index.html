@@ -33,7 +33,11 @@ details p{font-size:14px}
   <section>
     <small>DCL DRESSER</small>
     <h1>Share your look</h1>
-    <article hidden>__POST_TEXT__<a href="__WORLD_URL__" target="_blank" rel="noopener noreferrer">__WORLD_URL__</a></article>
+    <article hidden>
+      __POST_TEXT__
+      <a href="__WORLD_URL__" target="_blank" rel="noopener noreferrer">Create yours in DCL Dresser ↗</a>
+      <a id="viewer" target="_blank" rel="noopener noreferrer">View my outfit in 3D ↗</a>
+    </article>
     <p role="status">Loading your avatar…</p>
     <form hidden><input required placeholder="Paste a DCL Dresser 3D link" aria-label="3D link"><button>Load outfit</button></form>
     <div id="actions" hidden>
@@ -59,6 +63,7 @@ details p{font-size:14px}
 /* draft-script */
 const $ = selector => document.querySelector(selector)
 const frame = $('iframe'), photo = $('img'), message = $('[role=status]')
+const draftTemplate = $('#draft').href
 const viewer = 'https://wearable-preview.decentraland.org'
 const local = ['localhost','127.0.0.1'].includes(location.hostname)
 let request, timer, png
@@ -100,7 +105,8 @@ window.addEventListener('message', async event => {
     $('#actions').hidden = $('article').hidden = false
     $('#card').hidden = true
     $('details').open = false
-    $('#publish').hidden = local
+    $('#publish').hidden = false
+    $('#publish').textContent = local ? 'Preview local card' : 'Create public outfit page'
     $('#copy3d').textContent = 'Copy 3D link'
     $('#info').textContent = 'Anyone with the 3D link can rotate and view this outfit.' +
       (local ? '' : ' Creating a public page also stores the photo online.')
@@ -176,7 +182,7 @@ $('#publish').onclick = async () => {
     $('#card').href = url
     $('#card').hidden = false
     $('#publish').hidden = true
-    info.textContent = 'Your public outfit page is ready.'
+    info.textContent = local ? 'Local preview ready. Only this computer can open it.' : 'Your public outfit page is ready.'
   } catch (error) {
     info.textContent = error.message === '429' ? 'Try again in a minute.' : 'Could not create your outfit page. Try again.'
   } finally {
@@ -195,6 +201,8 @@ function load(link) {
   $('form').hidden = $('#capture').hidden = true
   message.textContent = 'Loading your avatar…'
   frame.src = link
+  $('#viewer').href = link
+  $('#draft').href = draftTemplate.replace('__VIEWER_URL__', encodeURIComponent(link))
   timer = setTimeout(() => fail('Still loading. Try taking a photo when the avatar appears.'), 45000)
   return true
 }
