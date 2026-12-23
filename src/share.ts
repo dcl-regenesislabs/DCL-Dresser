@@ -1,7 +1,23 @@
+import { getRealm } from '~system/Runtime'
 import { copyToClipboard, openExternalUrl } from '~system/RestrictedActions'
 import { lookLink, parseLookLink, xIntent } from './lookLink'
 import { itemUrn } from './marketplaceApi'
 import { getVisibleLook, wearLook } from './outfit'
+
+// Set to the HTTPS origin of the photo Worker once it is hosted.
+export let photoPage = ''
+
+export async function setupPhotoPage(): Promise<void> {
+  if (photoPage) return
+  try {
+    const { realmInfo } = await getRealm({})
+    if (realmInfo?.isPreview || realmInfo?.realmName === 'LocalPreview') {
+      photoPage = 'http://127.0.0.1:18927/'
+    }
+  } catch {
+    // The public 3D link still works if the realm is unavailable.
+  }
+}
 
 let photoMode = false
 
@@ -35,7 +51,7 @@ export async function shareAction(action: 'copy' | 'preview' | 'x'): Promise<voi
       await copyToClipboard({ text: dialog.link })
       dialog.message = '3D link copied!'
     } else {
-      const url = action === 'x' ? xIntent(dialog.link) : dialog.link
+      const url = action === 'preview' ? dialog.link : photoPage ? photoPage + '#' + dialog.link : xIntent(dialog.link)
       const result = await openExternalUrl({ url })
       if (!result.success) dialog.message = 'Link not opened. Try copying it instead.'
     }

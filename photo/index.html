@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outfit photo · DCL Dresser</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 25% 40%,#33164c,transparent 65%),#100d18;color:#fff;font:16px/1.5 system-ui;display:grid;place-items:center;min-height:100svh;padding:24px}
+main{width:min(920px,100%);display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:6%}
+figure{position:relative;margin:0;aspect-ratio:4/5;border-radius:24px;overflow:hidden;background:#24202e}
+iframe,img{position:absolute;inset:0;width:100%;height:100%;border:0}
+small{color:#ff718d;font-weight:800;letter-spacing:.16em}
+h1{font-size:clamp(36px,5vw,60px);line-height:1.05;letter-spacing:-.05em;margin:18px 0}
+p{color:#c9bfd7;margin:18px 0}
+button,a,input{display:block;text-align:center;width:100%;padding:14px;border-radius:14px;background:#342a46;color:white;border:0;font:inherit;font-weight:650;margin:10px 0;text-decoration:none}
+button,a{cursor:pointer}
+button:hover,a:hover{filter:brightness(1.18)}
+#publish,#draft{background:#eb315d}
+#retake{background:transparent;color:#ded0ff}
+[hidden]{display:none}
+@media(max-width:680px){main{grid-template-columns:1fr;gap:24px}figure{width:min(100%,40vh);margin:auto}}
+</style>
+<main>
+  <figure><iframe title="Interactive outfit" referrerpolicy="no-referrer"></iframe><img hidden alt="Captured outfit"></figure>
+  <section>
+    <small>DCL DRESSER &nbsp; / &nbsp; PHOTO</small>
+    <h1>Your outfit</h1>
+    <p role="status">Loading your avatar…</p>
+    <form hidden><input required placeholder="Paste a DCL Dresser 3D link" aria-label="3D link"><button>Load outfit</button></form>
+    <div id="actions" hidden>
+      <button id="publish">Create share card</button>
+      <a id="card" hidden target="_blank" rel="noopener noreferrer">View card</a>
+      <button id="copy">Copy PNG</button>
+      <a id="save" download="DCL-Dresser.png">Download PNG</a>
+      <a id="draft" hidden target="_blank" rel="noopener noreferrer" href="https://twitter.com/intent/tweet?text=My%20look%20in%20DCL%20Dresser%20%23Decentraland%20%23DCLDresser">Open X draft</a>
+      <button id="retake">Adjust camera angle</button>
+    </div>
+    <button id="capture" hidden>Take photo</button>
+  </section>
+</main>
+<script type="module">
+const $ = selector => document.querySelector(selector)
+const frame = $('iframe'), photo = $('img'), message = $('p')
+const viewer = 'https://wearable-preview.decentraland.org'
+const local = ['localhost','127.0.0.1'].includes(location.hostname)
+let request, timer, png
+function fail(text) {
+  clearTimeout(timer)
+  request = null
+  message.textContent = text
+  $('#capture').hidden = false
+  $('form').hidden = false
+}
+function capture() {
+  clearTimeout(timer)
+  message.textContent = 'Taking your photo…'
+  $('#capture').hidden = true
+  request = String(performance.now())
+  frame.contentWindow.postMessage({
+    type: 'controller_request',
+    payload: { id: request, namespace: 'scene', method: 'getScreenshot', params: [1080, 1350] }
+  }, viewer)
+  timer = setTimeout(() => fail('No photo received. Try again once the avatar appears.'), 15000)
+}
+window.addEventListener('message', async event => {
+  if (event.origin !== viewer || event.source !== frame.contentWindow) return
+  const {type, payload} = event.data || {}
+  if (type === 'load' && photo.hidden && !request) return capture()
+  if (type === 'error') return fail('Unable to load this look. Try another link.')
+  if (type !== 'controller_response' || !request || payload?.id !== request) return
+  clearTimeout(timer)
+  request = null
+  try {
+    if (!payload.ok || !payload.result.startsWith('data:image/png;base64,')) throw Error()
+    png = await (await fetch(payload.result)).blob()
+    if (photo.src) URL.revokeObjectURL(photo.src)
+    photo.src = URL.createObjectURL(png)
+    await photo.decode()
+    $('#save').href = photo.src
+    $('form').hidden = $('#capture').hidden = $('#draft').hidden = true
+    photo.hidden = $('#actions').hidden = false
+    $('#card').hidden = true
+    $('#publish').hidden = false
+    message.textContent = local ? 'Preview a local card. X needs a public URL to show it.' :
+      'Create a public link with this photo and outfit, then open your X draft.'
+  } catch {
+    fail('Could not capture this frame. Try again.')
+  }
+})
+$('#capture').onclick = capture
+$('#retake').onclick = () => {
+  photo.hidden = $('#actions').hidden = true
+  $('#capture').hidden = false
+  message.textContent = 'Drag to rotate your avatar, then take another photo.'
+}
+// Keep the full portrait visible in the wide social preview.
+async function renderCard() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1200
+  canvas.height = 630
+  const ctx = canvas.getContext('2d')
+  ctx.drawImage(photo, 0, 0, 504, 630)
+  const gradient = ctx.createLinearGradient(504, 0, 1200, 630)
+  gradient.addColorStop(0, '#33164c')
+  gradient.addColorStop(1, '#100d18')
+  ctx.fillStyle = gradient
+  ctx.fillRect(504, 0, 696, 630)
+  ctx.fillStyle = '#ff7996'
+  ctx.font = 'bold 30px system-ui'
+  ctx.fillText('DCL DRESSER', 578, 155)
+  ctx.fillStyle = 'white'
+  ctx.font = 'bold 86px system-ui'
+  ctx.fillText('Try my look', 574, 310, 555)
+  ctx.font = '36px system-ui'
+  ctx.fillText('in Decentraland', 578, 373)
+  ctx.fillStyle = '#ff7996'
+  ctx.font = 'bold 31px system-ui'
+  ctx.fillText('View in 3D →', 578, 504)
+  return new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
+}
+$('#publish').onclick = async () => {
+  $('#publish').disabled = $('#retake').disabled = true
+  message.textContent = 'Creating your card…'
+  try {
+    const form = new FormData()
+    form.set('look', frame.src)
+    form.set('image', await renderCard(), 'outfit.png')
+    const response = await fetch('/looks', {method: 'POST', body: form})
+    if (!response.ok) throw Error(response.status)
+    const {url, intent} = await response.json()
+    $('#card').href = url
+    $('#card').hidden = false
+    $('#publish').hidden = true
+    $('#draft').href = intent
+    $('#draft').hidden = local
+    message.textContent = local ? 'Local card ready. Public hosting is required for X.' :
+      'Your link is ready. Review your post on X before publishing.'
+  } catch (error) {
+    message.textContent = error.message === '429' ? 'Try again in a minute.' : 'Could not save your card. Try again or download the PNG.'
+  } finally {
+    $('#publish').disabled = $('#retake').disabled = false
+  }
+}
+$('#copy').onclick = async () => {
+  try {
+    await navigator.clipboard.write([new ClipboardItem({'image/png': png})])
+    message.textContent = 'Photo copied!'
+  } catch {
+    message.textContent = 'Clipboard unavailable. Download the PNG instead.'
+  }
+}
+function load(link) {
+  if (!link.startsWith(viewer + '/?') || link.length > 8192) return false
+  const params = new URL(link).searchParams
+  if (!params.has('urn')) return false
+  for (const [key, value] of params) {
+    if (!['urn','bodyShape','hair','skin','eyes','disableDefaultWearables'].includes(key) ||
+        !/^[a-z0-9_.:-]+$/i.test(value)) return false
+  }
+  clearTimeout(timer)
+  $('form').hidden = $('#capture').hidden = true
+  message.textContent = 'Loading your avatar…'
+  frame.src = link
+  timer = setTimeout(() => fail('Still loading. Try taking a photo when the avatar appears.'), 45000)
+  return true
+}
+$('form').onsubmit = event => {
+  event.preventDefault()
+  if (!load($('input').value.trim())) message.textContent = 'Use the full link from Copy 3D link.'
+}
+if (!load(location.hash.slice(1))) {
+  $('form').hidden = false
+  message.textContent = 'Choose Share → Copy 3D link in DCL Dresser and paste it below.'
+}
+</script>
+</html>
