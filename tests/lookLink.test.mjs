@@ -44,17 +44,10 @@ test('accepts up to 32 wearables and rejects parameter injection', () => {
   assert.equal(lookLink({ ...look, items: [{ urn: base + 'hat&url=example' }] }), null)
 })
 
-test('X post invites the reader to the Dresser World and links to the exact 3D outfit', () => {
-  const viewer = lookLink(look)
-  const draft = new URL(xIntent(viewer))
-  const text = draft.searchParams.get('text')
-  assert.deepEqual(text.match(/https?:\/\/\S+/g), ['https://decentraland.org/play/?realm=pepino.dcl.eth', viewer])
-  assert.doesNotMatch(text, /workers.dev|clipboard|paste|Ctrl|⌘|Borrá|Pegá/i)
-  assert.equal(draft.searchParams.has('url'), false)
-})
-
-test('compact draft has a single World link and no wearable data', () => {
-  const text = new URL(xIntent()).searchParams.get('text')
-  assert.deepEqual(text.match(/https?:\/\/\S+/g), ['https://decentraland.org/play/?realm=pepino.dcl.eth'])
+test('X only links to the outfit page', () => {
+  const card = 'https://example.org/look/1234567890abcdef'
+  const text = new URL(xIntent(card)).searchParams.get('text')
+  assert.deepEqual(text.match(/https?:\/\/\S+/g), [card])
+  assert.doesNotMatch(text, /realm=|wearable-preview|urn:|clipboard|paste|Ctrl|⌘/i)
   assert.ok(text.length < 110)
 })

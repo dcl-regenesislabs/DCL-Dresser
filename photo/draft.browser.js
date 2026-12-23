@@ -10,7 +10,7 @@ function pasteHint(device) {
   return 'In X, paste your photo (' + pasteKeys(device) + ') and delete the first line before posting.'
 }
 
-async function copyAndOpenX(photo, intent, device = navigator) {
+async function copyPhoto(photo, device) {
   const write = device.clipboard.write([new ClipboardItem({ 'image/png': photo })])
   let timer
   try {
@@ -21,7 +21,14 @@ async function copyAndOpenX(photo, intent, device = navigator) {
   } finally {
     clearTimeout(timer)
   }
-  // Keep the photo here, even if a popup blocker requires a second click.
+}
+
+// Start clipboard access during the click, then wait for the page URL before opening X.
+async function copyAndOpenX(photo, pageIntent, device = navigator) {
+  const [page, copy] = await Promise.allSettled([pageIntent, copyPhoto(photo, device)])
+  if (page.status === 'rejected') throw page.reason
+  if (copy.status === 'rejected') throw copy.reason
+  const intent = page.value
   const draft = new URL(intent)
   const hint = '[Paste here: ' + pasteKeys(device) + ' · Delete line]'
   draft.searchParams.set('text', hint + '\n' + draft.searchParams.get('text'))

@@ -1,6 +1,6 @@
 import ReactEcs, { Input, UiEntity } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
-import { closeShare, importLook, share, shareAction } from '../share'
+import { closeShare, importLook, photoPage, share, shareAction } from '../share'
 import { Btn, COLORS, PANEL_BG, Row, Text } from './theme'
 
 export function ShareDialog() {
@@ -24,9 +24,9 @@ export function ShareDialog() {
         </Row>
         <Text value="Anyone with the link can view your look in 3D." size={16} muted height={40} />
         <Row height={60}>
-          <Btn id="share-copy" label="Copy 3D link" {...action} active onClick={() => shareAction('copy')} />
+          <Btn id="share-copy" label="Copy outfit link" {...action} active onClick={() => shareAction('copy')} />
           <Btn id="share-preview" label="Preview in 3D" {...action} onClick={() => shareAction('preview')} />
-          <Btn id="share-x" label="Share on X" {...action} onClick={() => shareAction('x')} />
+          <Btn id="share-x" label="Share on X" {...action} disabled={!dialog.link || !photoPage} onClick={() => shareAction('x')} />
         </Row>
         <UiEntity uiTransform={{ height: 2, margin: { top: 16, bottom: 12 } }} uiBackground={{ color: COLORS.line }} />
         <Text value="<b>Try a shared outfit</b>" size={19} height={38} />
@@ -34,7 +34,7 @@ export function ShareDialog() {
           <Input
             uiTransform={{ width: 406, height: 46, borderRadius: 10 }}
             uiBackground={{ color: COLORS.surface }}
-            placeholder="Paste a DCL Dresser 3D link"
+            placeholder="Paste the copied outfit link"
             placeholderColor={COLORS.muted}
             color={COLORS.text}
             fontSize={16}

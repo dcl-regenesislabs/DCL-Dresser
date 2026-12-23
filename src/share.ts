@@ -1,18 +1,18 @@
 import { getRealm } from '~system/Runtime'
 import { copyToClipboard, openExternalUrl } from '~system/RestrictedActions'
-import { lookLink, parseLookLink, xIntent } from './lookLink'
+import { lookLink, parseLookLink } from './lookLink'
 import { itemUrn } from './marketplaceApi'
 import { getVisibleLook, wearLook } from './outfit'
 
 // Set to the HTTPS origin of the photo Worker once it is hosted.
-let photoPage = ''
+export let photoPage = ''
 
 export async function setupPhotoPage(): Promise<void> {
   if (photoPage) return
   try {
     const { realmInfo } = await getRealm({})
     if (realmInfo?.isPreview || realmInfo?.realmName === 'LocalPreview') {
-      photoPage = 'http://127.0.0.1:18927/'
+      photoPage = 'http://127.0.0.1:18927/?share'
     }
   } catch {
     // The public 3D link still works if the realm is unavailable.
@@ -43,19 +43,19 @@ export function openShare(): void {
 }
 
 function shareUrl(link: string): string {
-  return photoPage ? photoPage + '#' + link : xIntent()
+  return photoPage + '#' + link
 }
 
 export async function postOnX(): Promise<void> {
   const link = visibleLink()
-  if (!link) return openShare()
+  if (!link || !photoPage) return openShare()
   const url = shareUrl(link)
   try {
     if ((await openExternalUrl({ url })).success) return
   } catch {
     // Keep the manual sharing options available if the client blocks the URL.
   }
-  share = { link, message: 'Could not open X. Try copying the 3D link.', input: '' }
+  share = { link, message: 'Could not open the outfit page. Try copying the link.', input: '' }
 }
 
 export function closeShare(): void {

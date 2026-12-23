@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm'
 import { xIntent } from '../src/lookLink.ts'
 
 const script = readFileSync(new URL('./draft.browser.js', import.meta.url), 'utf8')
-const intent = xIntent('https://wearable-preview.decentraland.org/?urn=a&urn=b')
+const intent = xIntent('https://example.org/look/1234567890abcdef')
 const photo = new Blob(['test'], { type: 'image/png' })
 for (const [platform, shortcut] of [['MacIntel', '⌘V'], ['Win32', 'Ctrl+V'], ['Linux', 'Ctrl+V'], ['iPhone', 'touch and hold']]) {
   test(platform + ' adds a removable English hint after copying', async () => {
@@ -18,7 +18,7 @@ for (const [platform, shortcut] of [['MacIntel', '⌘V'], ['Win32', 'Ctrl+V'], [
       async write([item]) { assert.equal(item.data['image/png'], photo) }
     }}
     assert.ok(pasteHint(device).includes(shortcut))
-    await copyAndOpenX(photo, intent, device)
+    await copyAndOpenX(photo, Promise.resolve(intent), device)
     assert.equal(opened.length, 1)
     assert.deepEqual(opened[0].slice(1), ['_blank', 'noopener,noreferrer'])
     const text = new URL(opened[0][0]).searchParams.get('text')
