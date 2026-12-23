@@ -12,12 +12,22 @@ Visitors can rotate the outfit in 3D or share the same page again. **Copy outfit
 
 The Bevy preview uses dcl-dresser.vercel.app. Link a Vercel project with a private Blob store and its production BLOB_READ_WRITE_TOKEN. From photo, run `npm ci`, `node build-vercel.mjs` and `vercel deploy --prebuilt --prod`. The build includes the studio and the shared worker handler. Never commit credentials. Each new look stores the 3D link and both PNG files in a single private object. The public URL gives anyone with the link access to its contents. New links use a twelve-letter ID. Earlier /look/ and /try- links still resolve. Before opening X the studio checks that the public HTML references a PNG on the same origin and waits for the image to be readable. This does not guarantee that X will display a card.
 
-The anonymous endpoint checks the link and image headers, caps the full request at 2 MB and limits each address to six uploads per minute per running function instance. This is a testing limit. It cannot prove the image matches the look. Add global abuse controls and retention before a public launch. Deleting a blob does not clear external caches.
+### Upload limits and retention
 
-Cloudflare alternatives use wrangler.kv.jsonc with Workers KV or wrangler.jsonc with an R2 bucket named dcl-dresser-looks. These store each look in three keys.
+Connect an Upstash Redis database with eviction disabled. The Vercel integration provides `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Set `DRESSER_HOST` to a custom hostname without the scheme if needed. The default is the project's production hostname. The deployment's own Vercel URL is also accepted. The same-origin check is a browser safeguard. The write routes still allow anonymous clients.
+
+- Each IP gets five requests per 60 seconds on each of /studio and /looks across all Vercel instances. Redis receives an HMAC of the route and trusted address. Rate counters expire after 60 seconds.
+- /looks accepts up to 2 MB per upload. The server recompresses browser PNGs losslessly and reuses an existing URL for identical packed content submitted after this upgrade.
+- Redis reserves bytes and writes atomically before saving to Blob. The first reservation counts existing objects using a paginated listing. Keep this store dedicated to Dresser. Limits are 800 million bytes and 1,500 new reservations per rolling 30 days. The write window starts with the upgrade. Other provider quotas, including reads and transfer, still apply.
+- Public outfits remain available without scheduled deletion. At capacity, new reservations stop with HTTP 507. Failed writes conservatively retain the byte reservation. To reconcile after manual removals, pause all writers, clear the affected digest entries and reset the byte counter so the next request lists Blob again.
+- Sessions expire after ten minutes. If Redis is unavailable, new writes fail closed and existing public pages remain readable. Validation cannot prove a picture matches its outfit.
+
+Cloudflare alternatives use wrangler.kv.jsonc with Workers KV or wrangler.jsonc with an R2 bucket named dcl-dresser-looks. These store each look in three keys and use the native Cloudflare limiter. The Redis storage budget applies only to the Vercel deployment.
 
 ## Tests
 
-From the project root, run `node --experimental-strip-types --test photo/*.test.mjs tests/lookLink.test.mjs`. After creating a local preview page, run `node photo/check.mjs <id>` with the ID from its /look/ URL.
+Install the photo dependencies with `npm ci --prefix photo`. The Vercel build, Wrangler and worker test generate the browser parser from src/lookLink.ts. From the project root, run `node --experimental-strip-types --test photo/*.test.mjs tests/lookLink.test.mjs`. After creating a local preview page, run `node photo/check.mjs <id>` with the ID from its /look/ URL.
 
 For a new Vercel look, run `node photo/check.mjs <id> https://dcl-dresser.vercel.app` using the ID from the URL.
+
+Run `node photo/check-redis.mjs` with Redis credentials for a separate concurrency check. It uses temporary test keys and never writes Blob data.

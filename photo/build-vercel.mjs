@@ -1,3 +1,5 @@
+import { browserText } from './browser-text.mjs'
+import './build-parser.mjs'
 import { build } from 'esbuild'
 import { mkdir, writeFile, access } from 'node:fs/promises'
 import { resolve } from 'node:path'
@@ -8,14 +10,7 @@ await mkdir(fn, {recursive:true})
 await build({
   entryPoints: ['vercel.mjs'], platform: 'node', target: 'node22', bundle: true,
   format: 'cjs', outfile: fn + '/handler.js', loader: {'.html':'text'},
-  plugins: [{
-    name: 'draft-as-text',
-    setup(build) {
-      build.onLoad({filter:/draft\.browser\.js$/}, async ({path}) => ({
-        contents: await (await import('node:fs/promises')).readFile(path, 'utf8'), loader: 'text'
-      }))
-    }
-  }]
+  plugins: [browserText]
 })
 const json = (path, data) => writeFile(path, JSON.stringify(data))
 await writeFile(fn + '/index.js', "module.exports = require('./handler.js').default\n")

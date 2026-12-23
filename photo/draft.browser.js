@@ -23,14 +23,33 @@ async function copyPhoto(photo, device) {
   }
 }
 
-// Start clipboard access during the click, then wait for the page URL before opening X.
+function openDraftTab() {
+  const tab = window.open('about:blank', '_blank')
+  if (tab) {
+    tab.opener = null
+    tab.document.title = 'DCL Dresser'
+    tab.document.body.textContent = 'Preparing your X draft…'
+  }
+  return tab
+}
+
+function navigateDraft(tab, url) {
+  if (!tab || tab.closed) return false
+  tab.location.replace(url)
+  return true
+}
+
 async function copyAndOpenX(photo, pageIntent, device = navigator) {
-  const [page, copy] = await Promise.allSettled([pageIntent, copyPhoto(photo, device)])
-  if (page.status === 'rejected') throw page.reason
-  if (copy.status === 'rejected') throw copy.reason
-  const intent = page.value
-  const draft = new URL(intent)
-  const hint = '[Paste here: ' + pasteKeys(device) + ' · Delete line]'
-  draft.searchParams.set('text', hint + '\n' + draft.searchParams.get('text'))
-  window.open(draft.href, '_blank', 'noopener,noreferrer')
+  const copy = copyPhoto(photo, device)
+  const tab = openDraftTab()
+  try {
+    const [intent] = await Promise.all([pageIntent, copy])
+    const draft = new URL(intent)
+    const hint = '[Paste here: ' + pasteKeys(device) + ' · Delete line]'
+    draft.searchParams.set('text', hint + '\n' + draft.searchParams.get('text'))
+    return navigateDraft(tab, draft.href)
+  } catch (error) {
+    tab?.close()
+    throw error
+  }
 }

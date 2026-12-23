@@ -1,7 +1,7 @@
 import { ShareButton } from './ShareButton'
 import ReactEcs, { Input, UiEntity } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
-import { closeShare, importLook, preparing, share, shareAction } from '../share'
+import { canCopyLink, closeShare, importLook, preparing, share, shareAction } from '../share'
 import { Btn, COLORS, PANEL_BG, Row, Text } from './theme'
 
 export function ShareDialog() {
@@ -25,7 +25,7 @@ export function ShareDialog() {
         </Row>
         <Text value="Share your current outfit or open it in the 3D viewer." size={16} muted height={40} />
         <Row height={60}>
-          <Btn id="share-copy" label="Copy outfit link" {...action} onClick={() => shareAction('copy')} />
+          <Btn id="share-copy" label={canCopyLink ? 'Copy outfit link' : 'Copy in browser'} {...action} disabled={!dialog.link || preparing} onClick={() => shareAction('copy')} />
           <Btn id="share-preview" label="Preview in 3D" {...action} disabled={preparing || !dialog.link} onClick={() => shareAction('preview')} />
           <ShareButton id="share-x" {...action} onClick={() => shareAction('x')} />
         </Row>

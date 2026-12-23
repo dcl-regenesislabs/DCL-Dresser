@@ -28,10 +28,11 @@ export function openShare(): void {
   share = { link, message: link ? '' : 'No outfit available to share.', input: '' }
 }
 
+export const canCopyLink = typeof copyToClipboard === 'function'
 export let preparing = false
 let studio: { link: string; id: string; until: number } | null = null
 
-async function openStudio(link: string, preview = false): Promise<void> {
+async function openStudio(link: string, mode: 'x' | 'copy' | 'preview' = 'x'): Promise<void> {
   if (preparing) return
   const dialog = share
   preparing = true
@@ -45,13 +46,24 @@ async function openStudio(link: string, preview = false): Promise<void> {
       if (!/^[a-f0-9]{20}$/.test(id)) throw Error('Invalid studio ID')
       studio = { link, id, until: Date.now() + 540000 }
     }
-    if (share !== dialog || (!dialog && visibleLink() !== link)) return
-    const url = photoPage + (preview ? 'v/' : 's/') + studio.id
+    if (share !== dialog) {
+      if (share) share.message = 'Studio paused. Select Share on X to continue.'
+      return
+    }
+    if (!dialog && visibleLink() !== link) {
+      openShare()
+      if (share) share.message = 'Your outfit changed. Select Share on X to use this look.'
+      return
+    }
+    const url = photoPage + (mode === 'preview' ? 'v/' : 's/') + studio.id + (mode === 'copy' ? '#copy' : '')
     const result = await openExternalUrl({ url })
-    if (!result.success && dialog) dialog.message = 'Link not opened. You can try again.'
+    if (!result.success && share === dialog) {
+      if (!dialog) openShare()
+      if (share) share.message = 'Link not opened. You can try again.'
+    }
   } catch {
-    if (share !== dialog) return
-    if (!dialog) openShare()
+    if (dialog && !share) return
+    if (!share) openShare()
     if (share) share.message = 'Studio unavailable. Try again or copy your outfit link.'
   } finally {
     preparing = false
@@ -73,11 +85,11 @@ export async function shareAction(action: 'copy' | 'preview' | 'x'): Promise<voi
   if (!dialog?.link) return
   dialog.message = ''
   try {
-    if (action === 'copy') {
+    if (action === 'copy' && canCopyLink) {
       await copyToClipboard({ text: dialog.link })
       dialog.message = '3D link copied!'
     } else {
-      await openStudio(dialog.link, action === 'preview')
+      await openStudio(dialog.link, action)
     }
   } catch {
     dialog.message = action === 'copy' ? 'Copy failed. Open the preview to copy its URL.' : 'Could not open the link.'

@@ -98,6 +98,7 @@ input{font-size:16px;text-align:left;font-weight:400;min-width:0}
   </section>
 </main>
 <script type="module">
+/* look-parser */
 /* draft-script */
 const $ = selector => document.querySelector(selector)
 const frame = $('iframe'), photo = $('img'), notice = $('#notice')
@@ -106,7 +107,8 @@ const local = location.protocol !== 'https:'
 const session = location.pathname.startsWith('/s/')
 const returning = !session && !!$('#outfit').value
 if (!returning) $('h1').textContent = 'Share your look'
-$('#gameBlock').hidden = !returning
+const copyMode = session && location.hash === '#copy'
+$('#gameBlock').hidden = !returning && !copyMode
 $('#hint').hidden = returning
 let saved = returning
 let request, timer, png
@@ -163,7 +165,7 @@ function capture() {
   timer = setTimeout(() => fail('Try again once the avatar appears.'), 15000)
 }
 window.addEventListener('message', async event => {
-  if (event.origin !== viewer || event.source !== frame.contentWindow || saved) return
+  if (copyMode || event.origin !== viewer || event.source !== frame.contentWindow || saved) return
   const {type, payload} = event.data || {}
   if (type === 'load' && photo.hidden && !request) return capture()
   if (type === 'error') return fail('Unable to load this look. Try another link.')
@@ -253,6 +255,7 @@ $('#manual').onclick = () => openDraft(true)
 async function openDraft(manual) {
   $('#manual').disabled = $('#share').disabled = $('#retake').disabled = $('#copy').disabled = true
   notice.textContent = saved ? (manual ? 'Copying photo…' : 'Opening X…') : 'Creating your outfit page…'
+  let tab
   try {
     if (local) {
       await saveLook()
@@ -260,26 +263,35 @@ async function openDraft(manual) {
       return
     }
     if (!manual) {
+      // Reserve the tab inside the click gesture, before network requests.
+      tab = openDraftTab()
       const intent = await saveLook()
       await verifyPreview(location.href)
-      window.open(intent, '_blank', 'noopener,noreferrer')
+      const opened = navigateDraft(tab, intent)
       $('#share').hidden = true
       $('#draft').classList.add('primary')
-      notice.textContent = ''
+      notice.textContent = opened ? '' : 'Your draft is ready. Tap Open X draft below.'
       $('#manual').hidden = false
       $('#hint').hidden = false
       $('#hint').textContent = 'The preview may appear after posting. To attach the photo yourself, copy it below and paste it in X (' + pasteKeys(navigator) + ').'
-      $('#draft').textContent = 'Reopen X draft ↗'
+      $('#draft').textContent = opened ? 'Reopen X draft ↗' : 'Open X draft ↗'
       return
     }
     const image = png || fetch(photo.src).then(response => {
       if (!response.ok) throw Error()
       return response.blob()
     })
-    await copyAndOpenX(image, saveLook(), navigator)
-    notice.textContent = 'Photo copied. Paste it into your X draft.'
+    const opened = await copyAndOpenX(image, saveLook(), navigator)
+    notice.textContent = opened ? 'Photo copied. Paste it into your X draft.' : 'Photo copied. Open the draft below and paste your photo.'
   } catch (error) {
-    notice.textContent = !saved ? (error.message === '429' ? 'Try again in a minute.' : 'Could not save this outfit. Try again.') :
+    tab?.close()
+    const messages = {
+      409: 'This photo is already being saved. Try again shortly.',
+      429: 'Too many attempts. Try again in a minute.',
+      503: 'Sharing is temporarily unavailable. You can download your photo.',
+      507: 'The studio has reached its upload limit. You can still download your photo.'
+    }
+    notice.textContent = !saved ? (messages[error.message] || 'Could not save this outfit. Try again.') :
       manual ? 'Could not copy. Download your photo and drag it into the X draft.' : 'Could not load the preview. Please try again.'
   } finally {
     $('#manual').disabled = $('#share').disabled = $('#retake').disabled = $('#copy').disabled = false
@@ -294,6 +306,7 @@ $('#copy').onclick = async () => {
     notice.textContent = ''
     $('#copy span').textContent = 'Link copied ✓'
     $('#copy').classList.add('done')
+    if (copyMode) { notice.textContent = 'Your 3D link is ready to share.'; return }
     $('#gameBlock p').innerHTML = 'In DCL Dresser, open <strong>3D links</strong>, paste your link and choose <strong>Try on</strong>.'
   } catch {
     field.hidden = false
@@ -302,28 +315,33 @@ $('#copy').onclick = async () => {
   }
 }
 function load(link) {
-  if (!link.startsWith(viewer + '/?') || link.length > 8192) return false
-  const params = new URL(link).searchParams
-  if (!params.has('urn')) return false
-  for (const [key, value] of params) {
-    if (!['urn','bodyShape','hair','skin','eyes','disableDefaultWearables'].includes(key) ||
-        !/^[a-z0-9_.:-]+$/i.test(value)) return false
-  }
+  if (!dresserParser.parseLookLink(link)) return false
   clearTimeout(timer)
   $('form').hidden = $('#capture').hidden = true
   notice.textContent = 'Loading your avatar…'
   frame.src = link
   $('#outfit').value = link
-  timer = setTimeout(() => fail('Still loading. Take a photo when the avatar appears.'), 45000)
+  if (copyMode) {
+    // A clipboard fallback should still work if the 3D viewer never loads.
+    $('#actions').hidden = false
+    notice.textContent = ''
+  } else {
+    timer = setTimeout(() => fail('Still loading. Take a photo when the avatar appears.'), 45000)
+  }
   return true
 }
 $('form').onsubmit = event => {
   event.preventDefault()
-  if (!load($('form input').value.trim())) notice.textContent = 'Use the full link from Copy outfit link.'
+  if (!load($('form input').value.trim())) notice.textContent = 'Invalid outfit. Paste the complete link from Copy outfit link with up to 32 wearables.'
 }
 $(returning ? '#world' : '#share').classList.add('primary')
+if (returning || copyMode) $('#actions').prepend($('#gameBlock'))
+if (copyMode) {
+  $('h1').textContent = 'Copy your look'
+  $('#shareBlock').hidden = $('#world').hidden = true
+  $('#gameBlock p').textContent = 'Copy this link to share your outfit in 3D.'
+}
 if (returning) {
-  $('#actions').prepend($('#gameBlock'))
   photo.src = photo.dataset.portrait
   ready()
 } else if (!load(session ? $('#outfit').value : location.hash.slice(1))) {

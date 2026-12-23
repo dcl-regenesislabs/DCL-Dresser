@@ -1,3 +1,4 @@
+import parserScript from './parser.browser.js'
 import { createStudio, readStudio } from './studio.mjs'
 import studio from './index.html'
 import draftScript from './draft.browser.js'
@@ -15,11 +16,11 @@ async function pngBytes(file, width, height) {
   return bytes
 }
 
-async function save(request, env, origin) {
+async function save(request, env, origin, address) {
   if (request.headers.get('Origin') !== origin) return new Response(null, { status: 403 })
   const length = Number(request.headers.get('Content-Length'))
   if (!length || length > 2000000) return new Response(null, { status: 413 })
-  const { success } = await env.UPLOADS.limit({ key: request.headers.get('CF-Connecting-IP') || 'local' })
+  const { success } = await env.UPLOADS.limit({ key: 'photo:' + address })
   if (!success) return new Response('Try again in a minute', { status: 429 })
   const form = await request.formData().catch(() => null)
   const link = form?.get('look')
@@ -30,9 +31,11 @@ async function save(request, env, origin) {
   if (!portrait || !card) return invalid()
 
   // Legacy IDs only have one PNG. Prefix new IDs to avoid a storage read for metadata.
-  const id = env.OUTFITS ? env.OUTFITS.newId() : 'v' + crypto.randomUUID().replaceAll('-', '').slice(0, 16)
+  let id = env.OUTFITS ? env.OUTFITS.newId() : 'v' + crypto.randomUUID().replaceAll('-', '').slice(0, 16)
   if (env.OUTFITS) {
-    await env.OUTFITS.save(id, link, portrait, card)
+    const result = await env.OUTFITS.save(id, link, portrait, card)
+    if (result.status) return new Response(null, {status: result.status})
+    id = result.id
   } else {
     const store = env.CARDS ?? env.LOOKS
     await Promise.all([store.put(id + '.png', portrait), store.put(id + '.card.png', card)])
@@ -66,6 +69,7 @@ ${wide ? '<meta property="og:image:width" content="1200"><meta property="og:imag
   const body = studio
     .replace('<!--card-tags-->', () => cardTags)
     .replace('<!--metadata-->', () => metadata)
+    .replace('/* look-parser */', () => parserScript)
     .replace('/* draft-script */', () => draftScript)
     .replaceAll('__WORLD_URL__', WORLD_URL)
     .replace('__PORTRAIT__', () => escape(url + (compact ? '/photo.png' : '.png')))
@@ -82,8 +86,10 @@ async function readLocal(bucket, key, extension) {
 export default {
   async fetch(request, env) {
     const { pathname, origin } = new URL(request.url)
-    if (pathname === '/studio') return createStudio(request, env.STUDIO, env.UPLOADS)
-    if (pathname === '/looks' && request.method === 'POST') return save(request, env, origin)
+    // Vercel passes its trusted proxy address. Cloudflare provides one on the request.
+    const address = env.CLIENT_IP || request.headers.get('CF-Connecting-IP') || 'local'
+    if (pathname === '/studio') return createStudio(request, env.STUDIO, env.UPLOADS, address)
+    if (pathname === '/looks' && request.method === 'POST') return save(request, env, origin, address)
     if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405 })
     if (pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /\n')
     if (pathname === '/') {
