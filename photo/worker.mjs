@@ -41,8 +41,11 @@ function page(url, link) {
 <meta property="og:url" content="${url}">
 <meta property="og:description" content="Explore this outfit in 3D and try it on in Decentraland.">
 <meta property="og:image" content="${image}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Decentraland avatar wearing the shared outfit">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:description" content="Explore this outfit in 3D and try it on in Decentraland.">
 <meta name="twitter:title" content="Try my look · DCL Dresser">
 <meta name="twitter:image" content="${image}">
 <meta name="twitter:image:alt" content="Decentraland avatar wearing the shared outfit">
@@ -52,11 +55,18 @@ img{width:100%;border-radius:20px}a,button{display:inline-block;background:#eb31
 button{background:#342a46}p{color:#c9bfd7}input{width:95%}
 </style></head>
 <body><img src="${image}" alt="Shared DCL Dresser outfit">
-<a href="${safeLink}">View in 3D</a><button>Copy outfit link</button>
+<a href="${safeLink}">View in 3D</a><button id="copy">Copy outfit link</button>
+<a id="download" href="${image}" download="DCL-Dresser.png">Download PNG</a>
+<button id="attach">Download PNG &amp; open X</button>
+<p>For a photo attachment, drag the downloaded PNG into the X draft before posting.</p>
 <p>To try it on, paste the outfit link into Share → Try on in DCL Dresser.</p>
 <input hidden readonly aria-label="Outfit link" value="${safeLink}">
 <script>
-document.querySelector('button').onclick = async function () {
+document.querySelector('#attach').onclick = () => {
+  document.querySelector('#download').click()
+  window.open('${xIntent(url)}', '_blank', 'noopener,noreferrer')
+}
+document.querySelector('#copy').onclick = async function () {
   const field = document.querySelector('input')
   try { await navigator.clipboard.writeText(field.value); this.textContent = 'Copied!' }
   catch { field.hidden = false; field.select() }
@@ -104,6 +114,6 @@ export default {
     if (extension) return new Response(data, {
       headers: { ...cached, 'Content-Type': 'image/png', 'X-Content-Type-Options': 'nosniff' }
     })
-    return new Response(page(origin + pathname, data), { headers: { ...html, ...cached } })
+    return new Response(page(origin + pathname, data), { headers: { ...html, 'Cache-Control': 'no-cache' } })
   }
 }

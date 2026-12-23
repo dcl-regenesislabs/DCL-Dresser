@@ -8,6 +8,8 @@ const headers = { 'User-Agent': 'Twitterbot/1.0' }
 const response = await fetch(url, {headers})
 assert.equal(response.status, 200)
 const html = await response.text()
+assert.ok(html.includes('name="twitter:description"'))
+assert.ok(html.includes('href="' + url + '.png" download="DCL-Dresser.png"'))
 assert.ok(html.includes('name="twitter:card" content="summary_large_image"'))
 for (const tag of ['twitter:image','og:image']) assert.ok(html.includes(`"${tag}" content="${url}.png"`))
 const image = await fetch(url + '.png', { headers })
