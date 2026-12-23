@@ -9,3 +9,5 @@ The official Wearable Preview iframe renders a 1080 × 1350 PNG. Create share ca
 Use an authenticated Cloudflare account with R2 enabled. Run `npx wrangler r2 bucket create dcl-dresser-looks` once, then `npm run deploy`. Set photoPage in ../src/share.ts to the resulting HTTPS URL with a trailing slash and rebuild the scene. The bucket itself should stay private.
 
 The upload endpoint accepts anonymous submissions. It limits request size and rate and checks the link and PNG header. It cannot prove the image matches the look. Before opening it to a public audience, configure abuse controls and storage retention for your account. Both objects (id and id.png) remain until removed. Clearing them does not clear external caches.
+
+Post on X opens `/?draft=x#<3D link>` directly. This mode saves a public card automatically before opening the X composer. Canceling the draft does not remove the card. Local development redirects to the local card instead. Share → Share card keeps manual camera controls and waits for an explicit save.

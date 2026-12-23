@@ -43,8 +43,10 @@ const $ = selector => document.querySelector(selector)
 const frame = $('iframe'), photo = $('img'), message = $('p')
 const viewer = 'https://wearable-preview.decentraland.org'
 const local = ['localhost','127.0.0.1'].includes(location.hostname)
+let autoDraft = new URLSearchParams(location.search).get('draft') === 'x' && !!location.hash
 let request, timer, png
 function fail(text) {
+  autoDraft = false
   clearTimeout(timer)
   request = null
   message.textContent = text
@@ -78,7 +80,12 @@ window.addEventListener('message', async event => {
     await photo.decode()
     $('#save').href = photo.src
     $('form').hidden = $('#capture').hidden = $('#draft').hidden = true
-    photo.hidden = $('#actions').hidden = false
+    photo.hidden = false
+    if (autoDraft) {
+      autoDraft = false
+      return createCard(true)
+    }
+    $('#actions').hidden = false
     $('#card').hidden = true
     $('#publish').hidden = false
     message.textContent = local ? 'Preview a local card. X needs a public URL to show it.' :
@@ -118,7 +125,8 @@ async function renderCard() {
   ctx.fillText('View in 3D →', 578, 504)
   return new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
 }
-$('#publish').onclick = async () => {
+$('#publish').onclick = () => createCard(false)
+async function createCard(openDraft) {
   $('#publish').disabled = $('#retake').disabled = true
   message.textContent = 'Creating your card…'
   try {
@@ -128,6 +136,11 @@ $('#publish').onclick = async () => {
     const response = await fetch('/looks', {method: 'POST', body: form})
     if (!response.ok) throw Error(response.status)
     const {url, intent} = await response.json()
+    if (openDraft) {
+      // Same-tab navigation works after async rendering without a popup permission.
+      location.replace(local ? url : intent)
+      return
+    }
     $('#card').href = url
     $('#card').hidden = false
     $('#publish').hidden = true
@@ -136,6 +149,7 @@ $('#publish').onclick = async () => {
     message.textContent = local ? 'Local card ready. Public hosting is required for X.' :
       'Your link is ready. Review your post on X before publishing.'
   } catch (error) {
+    $('#actions').hidden = false
     message.textContent = error.message === '429' ? 'Try again in a minute.' : 'Could not save your card. Try again or download the PNG.'
   } finally {
     $('#publish').disabled = $('#retake').disabled = false
@@ -168,7 +182,10 @@ $('form').onsubmit = event => {
   event.preventDefault()
   if (!load($('input').value.trim())) message.textContent = 'Use the full link from Copy 3D link.'
 }
-if (!load(location.hash.slice(1))) {
+const initialLook = location.hash.slice(1)
+if (autoDraft) history.replaceState(null, '', location.pathname + location.hash)
+if (!load(initialLook)) {
+  autoDraft = false
   $('form').hidden = false
   message.textContent = 'Choose Share → Copy 3D link in DCL Dresser and paste it below.'
 }

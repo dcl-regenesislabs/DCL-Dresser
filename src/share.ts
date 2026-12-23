@@ -31,11 +31,28 @@ export function setPhotoMode(value: boolean): void {
 
 export let share: { link: string | null; message: string; input: string } | null = null
 
-export function openShare(): void {
+function visibleLink(): string | null {
   const look = getVisibleLook()
   // Strip individual NFT token IDs before sharing the outfit publicly.
-  const link = look && lookLink({ ...look, items: look.items.map((item) => ({ ...item, urn: itemUrn(item.urn) })) })
+  return look && lookLink({ ...look, items: look.items.map((item) => ({ ...item, urn: itemUrn(item.urn) })) })
+}
+
+export function openShare(): void {
+  const link = visibleLink()
   share = { link, message: link ? '' : 'No outfit available to share.', input: '' }
+}
+
+// Open the browser directly from the user gesture. Only X can publish the draft.
+export async function postOnX(): Promise<void> {
+  const link = visibleLink()
+  if (!link) return openShare()
+  const url = photoPage ? photoPage + '?draft=x#' + link : xIntent(link)
+  try {
+    if ((await openExternalUrl({ url })).success) return
+  } catch {
+    // Keep the manual sharing options available if the client blocks the URL.
+  }
+  share = { link, message: 'Could not open X. Try copying the 3D link.', input: '' }
 }
 
 export function closeShare(): void {

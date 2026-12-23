@@ -6,7 +6,7 @@ import { itemUrn, thumbnailUrl } from '../marketplaceApi'
 import { canRedo, canUndo, getLook, getSavedLooks, isComparing, isModified, isWearing, redo, saveCurrentLook, toggleCompare, undo, wearLook } from '../outfit'
 import { isMusicOn, toggleMusic } from '../music'
 import { randomLook, rolling } from '../random'
-import { setPhotoMode, openShare } from '../share'
+import { setPhotoMode, openShare, postOnX } from '../share'
 import { shop } from '../shop'
 import { CatalogItem } from '../types'
 import { fitsBody, pick } from './ItemGrid'
@@ -43,6 +43,7 @@ function Dock(props: { onOpen: () => void }) {
       <Btn id="hud-save" label="Save" width={70} {...small} onClick={saveCurrentLook} />
       <UiEntity uiTransform={{ width: 2, height: 30, margin: { left: 8, right: 8 } }} uiBackground={{ color: COLORS.line }} />
       <Btn id="hud-photo" label="Photo" width={76} {...small} onClick={() => setPhotoMode(true)} />
+      <Btn id="hud-post-x" label="Post on X" width={102} {...small} active onClick={postOnX} />
       <Btn id="hud-share" label="Share" width={76} {...small} onClick={openShare} />
       <Btn id="hud-music" label={isMusicOn() ? 'Music on' : 'Music off'} width={104} {...small} onClick={toggleMusic} />
     </Panel>
