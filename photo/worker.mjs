@@ -29,7 +29,7 @@ async function save(request, env, origin) {
   if (!portrait || !card) return invalid()
 
   // Legacy IDs only have one PNG. Prefix new IDs to avoid a storage read for metadata.
-  const id = 'v' + crypto.randomUUID().replaceAll('-', '').slice(0, 16)
+  const id = env.OUTFITS ? env.OUTFITS.newId() : 'v' + crypto.randomUUID().replaceAll('-', '').slice(0, 16)
   if (env.OUTFITS) {
     await env.OUTFITS.save(id, link, portrait, card)
   } else {
@@ -37,14 +37,15 @@ async function save(request, env, origin) {
     await Promise.all([store.put(id + '.png', portrait), store.put(id + '.card.png', card)])
     await store.put(id, link)
   }
-  const url = origin + (env.OUTFITS ? '/try-' : '/look/') + id
+  const url = origin + (env.OUTFITS ? '/' : '/look/') + id
   return Response.json({ url, intent: origin.startsWith('https://') ? xIntent(url) : null }, { status: 201 })
 }
 
 function page(url = '', link = '') {
   const escape = s => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
-  const wide = url.includes('/look/v') || url.includes('/try-v')
-  const image = wide ? url.replace(/\/(look\/|try-)/, '/outfit-') + '.png' : url + '.png'
+  const compact = url && /^\/(?:[a-zA-Z]{12}|[a-z]{6})$/.test(new URL(url).pathname)
+  const wide = compact || url.includes('/look/v') || url.includes('/try-v')
+  const image = wide && !compact ? url.replace(/\/(look\/|try-)/, '/outfit-') + '.png' : url + '.png'
   const cardTags = url ? `
 <meta name="twitter:card" content="${wide ? 'summary_large_image' : 'summary'}">
 <meta name="twitter:image:src" content="${escape(image)}">
@@ -66,6 +67,7 @@ ${wide ? '<meta property="og:image:width" content="1200"><meta property="og:imag
     .replace('<!--metadata-->', () => metadata)
     .replace('/* draft-script */', () => draftScript)
     .replaceAll('__WORLD_URL__', WORLD_URL)
+    .replace('__PORTRAIT__', () => escape(url + (compact ? '/photo.png' : '.png')))
     .replace('__LOOK__', () => escape(link))
     .replace('__INTENT__', () => url.startsWith('https://') ? escape(xIntent(url)) : '')
   return new Response(body, { headers: html })
@@ -91,10 +93,14 @@ export default {
       }
       return page()
     }
+    const compact = pathname.match(/^\/((?:[a-zA-Z]{12}|[a-z]{6}))(\.png|\/photo\.png)?$/)
     const card = pathname.match(/^\/outfit-(v[a-f0-9]{16})\.png$/)
-    const match = card ? [pathname, card[1], '.card.png'] : pathname.match(/^\/(?:look\/|try-)(v?[a-f0-9]{16})((?:\.card)?\.png)?$/)
-    if (!match) return missing()
-    const [, id, extension] = match
+    const legacy = pathname.match(/^\/(?:look\/|try-)(v?[a-f0-9]{16})((?:\.card)?\.png)?$/)
+    if (!compact && !card && !legacy) return missing()
+    const [, id, suffix] = compact || card || legacy
+    let extension = suffix
+    if (card || (compact && suffix === '.png')) extension = '.card.png'
+    if (suffix === '/photo.png') extension = '.png'
     const key = id + (extension || '')
     const data = env.OUTFITS ? await env.OUTFITS.read(id, extension) : env.CARDS
       ? await env.CARDS.get(key, extension ? 'stream' : 'text')

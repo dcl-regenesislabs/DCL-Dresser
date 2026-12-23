@@ -1,18 +1,34 @@
+import { randomInt } from 'node:crypto'
 import { get, put } from '@vercel/blob'
 import { pack, unpack } from './outfit-blob.mjs'
 import worker from './worker.mjs'
 
+// Serve the first preview directly if X reaches the same warm instance as the upload.
+// Blob remains authoritative on every other instance and after eviction.
+const recent = new Map()
+function remember(id, bytes) {
+  recent.set(id, bytes)
+  if (recent.size > 8) recent.delete(recent.keys().next().value)
+}
+const letters = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
 const OUTFITS = {
+  newId() {
+    return Array.from({length: 12}, () => letters[randomInt(letters.length)]).join('')
+  },
   async save(id, link, portrait, card) {
-    await put('looks/' + id, pack(link, portrait, card), {
+    const bytes = pack(link, portrait, card)
+    await put('looks/' + id, bytes, {
       access: 'private', addRandomSuffix: false, contentType: 'application/octet-stream'
     })
+    remember(id, bytes)
   },
   async read(id, extension) {
-    const result = await get('looks/' + id, { access: 'private' })
+    if (recent.has(id)) return unpack(recent.get(id), extension)
+    const result = await get('looks/' + id, { access: 'private', useCache: false })
     if (!result) return null
     const bytes = await new Response(result.stream).arrayBuffer()
-    return unpack(Buffer.from(bytes), extension)
+    remember(id, Buffer.from(bytes))
+    return unpack(recent.get(id), extension)
   }
 }
 
@@ -36,24 +52,15 @@ export default async function handler(req, res) {
   const origin = 'https://' + host
   const url = new URL(req.url, origin)
   const path = url.pathname === '/api' ? url.searchParams.get('resource') || '/' : url.pathname
-  if (!/^\/(?:looks|outfit-v[0-9a-f]{16}\.png|robots\.txt|(?:look\/|try-)v[0-9a-f]{16}(?:\.card\.png|\.png)?)?$/.test(path)) {
-    return res.writeHead(404).end()
-  }
+  if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\')) return res.writeHead(404).end()
   const address = req.headers['x-real-ip'] || 'unknown'
   const request = new Request(origin + path, {
     method: req.method, headers: req.headers,
     ...(req.method === 'POST' ? { body: req, duplex: 'half' } : {})
   })
   const response = await worker.fetch(request, { OUTFITS, UPLOADS: { limit: () => limit(address) } })
-  if (response.ok && (path.startsWith('/look/') || path.startsWith('/try-') || path.startsWith('/outfit-'))) {
-    res.setHeader('Vercel-CDN-Cache-Control', 'public, max-age=86400')
-    res.setHeader('Cache-Control', 'public, max-age=300')
-  }
-  for (const [key, value] of response.headers) {
-    if (key !== 'cache-control' || !res.hasHeader(key)) res.setHeader(key, value)
-  }
   res.statusCode = response.status
-  const bytes = Buffer.from(await response.arrayBuffer())
-  res.setHeader('Content-Length', bytes.length)
-  res.end(req.method === 'HEAD' ? undefined : bytes)
+  for (const [key, value] of response.headers) res.setHeader(key, value)
+  if (response.ok && path.endsWith('.png')) res.setHeader('Vercel-CDN-Cache-Control', 'public, max-age=86400')
+  res.end(req.method === 'HEAD' ? undefined : Buffer.from(await response.arrayBuffer()))
 }

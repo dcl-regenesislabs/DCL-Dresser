@@ -1,15 +1,16 @@
 // Run with the local Wrangler server. Reuse a real portrait supplied by the studio.
 import assert from 'node:assert/strict'
 const id = process.argv[2]
-assert.match(id, /^v?[0-9a-f]{16}$/)
+const compact = /^(?:[a-zA-Z]{12}|[a-z]{6})$/.test(id)
+if (!compact) assert.match(id, /^v?[0-9a-f]{16}$/)
 const origin = process.argv[3] || 'http://127.0.0.1:18927'
-const url = origin + (process.argv[4] || '/look/') + id
+const url = origin + (compact ? '/' : process.argv[4] || '/look/') + id
 const headers = { 'User-Agent': 'Twitterbot/1.0' }
 const response = await fetch(url, {headers})
 assert.equal(response.status, 200)
 const html = await response.text()
-const wide = id.startsWith('v')
-const card = wide ? origin + '/outfit-' + id + '.png' : url + '.png'
+const wide = compact || id.startsWith('v')
+const card = wide && !compact ? origin + '/outfit-' + id + '.png' : url + '.png'
 assert.ok(html.includes(`name="twitter:card" content="${wide ? 'summary_large_image' : 'summary'}"`))
 assert.ok(html.includes(`rel="canonical" href="${url}"`))
 assert.ok(html.includes(`name="twitter:image:src" content="${card}"`))
@@ -31,7 +32,9 @@ assert.ok(html.includes('id="outfit" value="https://wearable-preview.decentralan
 const studio = await (await fetch(origin + '/')).text()
 assert.ok(studio.includes('Share on X'))
 assert.ok(!studio.includes('location.assign('))
-const image = await fetch(url + '.png', { headers })
+const portrait = url + (compact ? '/photo.png' : '.png')
+assert.ok(html.includes('data-portrait="' + portrait + '"'))
+const image = await fetch(portrait, { headers })
 assert.equal(image.headers.get('content-type'), 'image/png')
 const bytes = Buffer.from(await image.arrayBuffer())
 assert.ok(['1080x1350','1200x630'].includes(bytes.readUInt32BE(16)+'x'+bytes.readUInt32BE(20)))

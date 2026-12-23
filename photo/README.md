@@ -8,7 +8,7 @@ Visitors can rotate the outfit in 3D or share the same page again. **Copy outfit
 
 ## Hosting
 
-The Bevy preview uses dcl-dresser.vercel.app. Link a Vercel project with a private Blob store and its production BLOB_READ_WRITE_TOKEN. From photo, run `npm ci`, `node build-vercel.mjs` and `vercel deploy --prebuilt --prod`. The build includes the studio and the shared worker handler. Never commit credentials. Each new look stores the 3D link and both PNG files in a single private object. The public URL gives anyone with the link access to its contents. Old /look/ URLs and the new /try- URLs both resolve.
+The Bevy preview uses dcl-dresser.vercel.app. Link a Vercel project with a private Blob store and its production BLOB_READ_WRITE_TOKEN. From photo, run `npm ci`, `node build-vercel.mjs` and `vercel deploy --prebuilt --prod`. The build includes the studio and the shared worker handler. Never commit credentials. Each new look stores the 3D link and both PNG files in a single private object. The public URL gives anyone with the link access to its contents. New links use a twelve-letter ID. Earlier /look/ and /try- links still resolve. Before opening X the studio checks that the public HTML references a PNG on the same origin and waits for the image to be readable. This does not guarantee that X will display a card.
 
 The anonymous endpoint checks the link and image headers, caps the full request at 2 MB and limits each address to six uploads per minute per running function instance. This is a testing limit. It cannot prove the image matches the look. Add global abuse controls and retention before a public launch. Deleting a blob does not clear external caches.
 
@@ -18,4 +18,4 @@ Cloudflare alternatives use wrangler.kv.jsonc with Workers KV or wrangler.jsonc 
 
 From the project root, run `node --experimental-strip-types --test photo/*.test.mjs tests/lookLink.test.mjs`. After creating a local preview page, run `node photo/check.mjs <id>` with the ID from its /look/ URL.
 
-For a new Vercel look, run `node photo/check.mjs <id> https://dcl-dresser.vercel.app /try-` using the ID after /try-.
+For a new Vercel look, run `node photo/check.mjs <id> https://dcl-dresser.vercel.app` using the ID from the URL.

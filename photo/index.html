@@ -39,7 +39,7 @@ aside p,.fine{font-size:14px;color:#c3b8d1;margin:10px 0}
   <div>
     <figure>
       <iframe title="Interactive outfit" referrerpolicy="no-referrer"></iframe>
-      <img hidden alt="DCL Dresser outfit">
+      <img hidden alt="DCL Dresser outfit" data-portrait="__PORTRAIT__">
     </figure>
     <div id="mode" hidden>
       <button id="still" aria-pressed="true">Photo</button>
@@ -184,6 +184,24 @@ function makeCard() {
   return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(Error('PNG'))))
 }
 
+async function verifyPreview(url) {
+  for (const delay of [0, 250, 600, 1000]) {
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay))
+    const page = await fetch(url, {cache: 'no-store'})
+    if (!page.ok) continue
+    const head = new DOMParser().parseFromString(await page.text(), 'text/html')
+    const image = head.querySelector('meta[name="twitter:image"]')?.content
+    if (!image || new URL(image).origin !== location.origin) break
+    const preview = await fetch(image)
+    if (!preview.ok || preview.headers.get('content-type') !== 'image/png') continue
+    const blob = await preview.blob()
+    const header = new DataView(await blob.slice(0, 24).arrayBuffer())
+    if (header.byteLength < 24 || header.getUint32(0) !== 0x89504e47 || header.getUint32(4) !== 0x0d0a1a0a) continue
+    return
+  }
+  throw Error('Preview unavailable')
+}
+
 async function saveLook() {
   if (saved) return $('#draft').href
   const form = new FormData()
@@ -213,6 +231,7 @@ async function openDraft(manual) {
     }
     if (!manual) {
       const intent = await saveLook()
+      await verifyPreview(location.href)
       window.open(intent, '_blank', 'noopener,noreferrer')
       notice.textContent = 'If X didn’t open, use Open X draft.'
       $('#manual').hidden = false
@@ -227,7 +246,7 @@ async function openDraft(manual) {
     notice.textContent = 'Photo copied. Paste it into your X draft.'
   } catch (error) {
     notice.textContent = !saved ? (error.message === '429' ? 'Try again in a minute.' : 'Could not save this outfit. Try again.') :
-      'Could not copy. Download your photo and drag it into the X draft.'
+      manual ? 'Could not copy. Download your photo and drag it into the X draft.' : 'Could not load the preview. Please try again.'
   } finally {
     $('#manual').disabled = $('#share').disabled = $('#retake').disabled = $('#copy').disabled = false
     $('#draft').hidden = local || !saved
@@ -271,7 +290,7 @@ divider.append(returning ? $('#shareBlock') : $('#gameBlock'))
 $('#actions').append(divider)
 $(returning ? '#world' : '#share').classList.add('primary')
 if (returning) {
-  photo.src = location.pathname + '.png'
+  photo.src = photo.dataset.portrait
   ready()
 } else if (!load(location.hash.slice(1))) {
   $('form').hidden = false
