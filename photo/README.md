@@ -11,3 +11,9 @@ Use an authenticated Cloudflare account with R2 enabled. Run `npx wrangler r2 bu
 The upload endpoint accepts anonymous submissions. It limits request size and rate and checks the link and PNG header. It cannot prove the image matches the look. Before opening it to a public audience, configure abuse controls and storage retention for your account. Both objects (id and id.png) remain until removed. Clearing them does not clear external caches.
 
 Post on X opens `/?draft=x#<3D link>` directly. This mode saves a public card automatically before opening the X composer. Canceling the draft does not remove the card. Local development redirects to the local card instead. Share → Share card keeps manual camera controls and waits for an explicit save.
+
+## KV test deployment
+
+Use the separate wrangler.kv.jsonc configuration for Workers KV. This stores two keys per card. For a temporary deployment, run `npx wrangler deploy --temporary --config wrangler.kv.jsonc` after accepting the Cloudflare terms. Keep the claim URL private and check the reported expiration. Temporary links expire unless the account is claimed.
+
+To test the public composer from Bevy without changing the scene, set PREVIEW_ORIGIN (HTTPS workers.dev origin without trailing slash) and PREVIEW_UNTIL (ISO UTC expiry) in photo/.dev.vars. Restart the local Worker if necessary. Only Post on X redirects to the public studio. Regular Share stays local. Remove the overrides when done.

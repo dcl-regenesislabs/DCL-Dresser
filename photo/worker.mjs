@@ -22,8 +22,9 @@ async function save(request, env, origin) {
       header.getUint32(12) !== 0x49484452 || header.getUint32(16) !== 1200 || header.getUint32(20) !== 630) return invalid()
 
   const id = crypto.randomUUID().replaceAll('-', '').slice(0, 16)
-  await env.LOOKS.put(id + '.png', bytes)
-  await env.LOOKS.put(id, link)
+  const store = env.CARDS ?? env.LOOKS
+  await store.put(id + '.png', bytes)
+  await store.put(id, link)
   const url = origin + '/look/' + id
   return Response.json({ url, intent: xIntent(url) }, { status: 201 })
 }
@@ -63,20 +64,46 @@ document.querySelector('button').onclick = async function () {
 </script></body></html>`
 }
 
+// Preserve existing local R2 cards while the hosted Worker uses Workers KV.
+async function readLocal(bucket, key, extension) {
+  const object = await bucket.get(key)
+  return extension ? object?.body : object?.text()
+}
+
 export default {
   async fetch(request, env) {
     const { pathname, origin } = new URL(request.url)
     if (pathname === '/looks' && request.method === 'POST') return save(request, env, origin)
     if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405 })
+    // A temporary public studio can handle X drafts without rebuilding the scene.
+    // The browser carries the outfit fragment through the redirect.
+    if (pathname === '/' && origin === 'http://127.0.0.1:18927' &&
+        new URL(request.url).searchParams.get('draft') === 'x' &&
+        Date.now() < Date.parse(env.PREVIEW_UNTIL) &&
+        /^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/.test(env.PREVIEW_ORIGIN)) {
+      try {
+        const check = await fetch(env.PREVIEW_ORIGIN, {
+          method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(3000)
+        })
+        if (check.ok) return new Response(null, { status: 302, headers: {
+          Location: env.PREVIEW_ORIGIN + '/?draft=x', 'Cache-Control': 'no-store'
+        } })
+      } catch {
+        // Keep local card generation available while the preview host is offline.
+      }
+    }
     if (pathname === '/') return new Response(studio, { headers: html })
     const match = pathname.match(/^\/look\/([a-f0-9]{16})(\.png)?$/)
     if (!match) return missing()
     const [, id, extension] = match
-    const object = await env.LOOKS.get(id + (extension || ''))
-    if (!object) return missing()
-    if (extension) return new Response(object.body, {
+    const key = id + (extension || '')
+    const data = env.CARDS
+      ? await env.CARDS.get(key, extension ? 'stream' : 'text')
+      : await readLocal(env.LOOKS, key, extension)
+    if (!data) return missing()
+    if (extension) return new Response(data, {
       headers: { ...cached, 'Content-Type': 'image/png', 'X-Content-Type-Options': 'nosniff' }
     })
-    return new Response(page(origin + pathname, await object.text()), { headers: { ...html, ...cached } })
+    return new Response(page(origin + pathname, data), { headers: { ...html, ...cached } })
   }
 }
