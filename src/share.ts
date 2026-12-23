@@ -28,20 +28,40 @@ export function openShare(): void {
   share = { link, message: link ? '' : 'No outfit available to share.', input: '' }
 }
 
-function shareUrl(link: string): string {
-  return photoPage + '#' + link
+export let preparing = false
+let studio: { link: string; id: string; until: number } | null = null
+
+async function openStudio(link: string, preview = false): Promise<void> {
+  if (preparing) return
+  const dialog = share
+  preparing = true
+  try {
+    if (!studio || studio.link !== link || studio.until <= Date.now()) {
+      const response = await fetch(photoPage + 'studio', {
+        method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: link
+      })
+      if (!response.ok) throw Error('Studio unavailable')
+      const id = await response.text()
+      if (!/^[a-f0-9]{20}$/.test(id)) throw Error('Invalid studio ID')
+      studio = { link, id, until: Date.now() + 540000 }
+    }
+    if (share !== dialog || (!dialog && visibleLink() !== link)) return
+    const url = photoPage + (preview ? 'v/' : 's/') + studio.id
+    const result = await openExternalUrl({ url })
+    if (!result.success && dialog) dialog.message = 'Link not opened. You can try again.'
+  } catch {
+    if (share !== dialog) return
+    if (!dialog) openShare()
+    if (share) share.message = 'Studio unavailable. Try again or copy your outfit link.'
+  } finally {
+    preparing = false
+  }
 }
 
-export async function postOnX(): Promise<void> {
+export function postOnX(): void {
   const link = visibleLink()
-  if (!link || !photoPage) return openShare()
-  const url = shareUrl(link)
-  try {
-    if ((await openExternalUrl({ url })).success) return
-  } catch {
-    // Keep the manual sharing options available if the client blocks the URL.
-  }
-  share = { link, message: 'Could not open the outfit page. Try copying the link.', input: '' }
+  if (!link) return openShare()
+  void openStudio(link)
 }
 
 export function closeShare(): void {
@@ -57,9 +77,7 @@ export async function shareAction(action: 'copy' | 'preview' | 'x'): Promise<voi
       await copyToClipboard({ text: dialog.link })
       dialog.message = '3D link copied!'
     } else {
-      const url = action === 'preview' ? dialog.link : shareUrl(dialog.link)
-      const result = await openExternalUrl({ url })
-      if (!result.success) dialog.message = 'Link not opened. Try copying it instead.'
+      await openStudio(dialog.link, action === 'preview')
     }
   } catch {
     dialog.message = action === 'copy' ? 'Copy failed. Open the preview to copy its URL.' : 'Could not open the link.'

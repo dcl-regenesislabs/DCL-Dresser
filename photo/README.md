@@ -2,6 +2,8 @@
 
 Start Bevy from the project root with `npm run start -- --bevy-web`. **Share on X** opens the public HTTPS studio configured in src/share.ts. For local-only testing, run `npm ci` and `npm run dev` in photo and paste a 3D link into http://127.0.0.1:18927/. Local mode lets you preview the outfit page without opening X.
 
+The scene sends the outfit to POST /studio on Vercel only when the player requests sharing or a 3D preview. A random ID replaces the long outfit in the Allow prompt. /s/ opens the photo studio and /v/ opens the viewer. Vercel Runtime Cache entries expire after ten minutes and can be evicted sooner. These links are temporary and separate from the public URL created by the web share button. Legacy links with a URL fragment still work.
+
 The official Wearable Preview renders a 1080 × 1350 PNG. **Share on X** creates a public page with a 1200 × 630 social card and opens an X draft with one link. X controls preview availability. If the card is missing, **Copy photo & reopen X** opens a new draft with a paste reminder. Paste the photo and remove that line before posting. Nothing posts automatically.
 
 Visitors can rotate the outfit in 3D or share the same page again. **Copy outfit link** copies the full viewer URL for the game's importer. **TRY DCL DRESSER IN DCL** opens the World configured in src/lookLink.ts. In a scene with import support, select **3D links**, paste the copied link and select **Try on**.

@@ -1,3 +1,4 @@
+import { getCache } from '@vercel/functions'
 import { randomInt } from 'node:crypto'
 import { get, put } from '@vercel/blob'
 import { pack, unpack } from './outfit-blob.mjs'
@@ -58,7 +59,8 @@ export default async function handler(req, res) {
     method: req.method, headers: req.headers,
     ...(req.method === 'POST' ? { body: req, duplex: 'half' } : {})
   })
-  const response = await worker.fetch(request, { OUTFITS, UPLOADS: { limit: () => limit(address) } })
+  const response = await worker.fetch(request, { OUTFITS, STUDIO: getCache(),
+    UPLOADS: { limit: ({key}) => limit((key.startsWith('studio:') ? 'studio:' : 'photo:') + address) } })
   res.statusCode = response.status
   for (const [key, value] of response.headers) res.setHeader(key, value)
   if (response.ok && path.endsWith('.png')) res.setHeader('Vercel-CDN-Cache-Control', 'public, max-age=86400')

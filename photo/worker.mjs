@@ -1,3 +1,4 @@
+import { createStudio, readStudio } from './studio.mjs'
 import studio from './index.html'
 import draftScript from './draft.browser.js'
 import { parseLookLink, xIntent, WORLD_URL } from '../src/lookLink.ts'
@@ -81,6 +82,7 @@ async function readLocal(bucket, key, extension) {
 export default {
   async fetch(request, env) {
     const { pathname, origin } = new URL(request.url)
+    if (pathname === '/studio') return createStudio(request, env.STUDIO, env.UPLOADS)
     if (pathname === '/looks' && request.method === 'POST') return save(request, env, origin)
     if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405 })
     if (pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /\n')
@@ -92,6 +94,12 @@ export default {
         } })
       }
       return page()
+    }
+    const session = pathname.match(/^\/(s|v)\/([a-f0-9]{20})$/)
+    if (session) {
+      const link = await readStudio(env.STUDIO, session[2])
+      if (link && session[1] === 'v') return new Response(null, {status: 302, headers: {...html, Location: link}})
+      return page('', link)
     }
     const compact = pathname.match(/^\/((?:[a-zA-Z]{12}|[a-z]{6}))(\.png|\/photo\.png)?$/)
     const card = pathname.match(/^\/outfit-(v[a-f0-9]{16})\.png$/)
