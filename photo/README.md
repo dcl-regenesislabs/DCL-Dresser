@@ -10,7 +10,7 @@ Use an authenticated Cloudflare account with R2 enabled. Run `npx wrangler r2 bu
 
 The upload endpoint accepts anonymous submissions. It limits request size and rate and checks the link and PNG header. It cannot prove the image matches the look. Before opening it to a public audience, configure abuse controls and storage retention for your account. Both objects (id and id.png) remain until removed. Clearing them does not clear external caches.
 
-Post on X opens `/?draft=x#<3D link>` directly. This mode saves a public card automatically before opening the X composer. Canceling the draft does not remove the card. Local development redirects to the local card instead. Share → Share card keeps manual camera controls and waits for an explicit save.
+Post on X opens `/?draft=x#<3D link>` directly. This mode saves a public card automatically before opening the X composer. Canceling the draft does not remove the card. Local development omits the private URL from the draft. The studio attempts to copy a PNG before opening X. If the write fails or stalls, use Copy photo & open X. On success, the editable draft includes a localized paste shortcut. Delete that line before posting. The browser cannot attach the PNG directly through X Web Intent. Share → Share card keeps manual camera controls and waits for an explicit save.
 
 ## KV test deployment
 

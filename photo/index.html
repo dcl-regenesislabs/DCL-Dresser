@@ -28,6 +28,7 @@ button:hover,a:hover{filter:brightness(1.18)}
     <p role="status">Loading your avatar…</p>
     <form hidden><input required placeholder="Paste a DCL Dresser 3D link" aria-label="3D link"><button>Load outfit</button></form>
     <div id="actions" hidden>
+      <button id="retry" hidden>Copy photo &amp; open X</button>
       <button id="publish">Create share card</button>
       <a id="card" hidden target="_blank" rel="noopener noreferrer">View card</a>
       <button id="copy">Copy PNG</button>
@@ -39,6 +40,7 @@ button:hover,a:hover{filter:brightness(1.18)}
   </section>
 </main>
 <script type="module">
+/* draft-script */
 const $ = selector => document.querySelector(selector)
 const frame = $('iframe'), photo = $('img'), message = $('p')
 const viewer = 'https://wearable-preview.decentraland.org'
@@ -87,6 +89,7 @@ window.addEventListener('message', async event => {
     }
     $('#actions').hidden = false
     $('#card').hidden = true
+    $('#retry').hidden = true
     $('#publish').hidden = false
     message.textContent = local ? 'Preview a local card. X needs a public URL to show it.' :
       'Create a public link with this photo and outfit, then open your X draft.'
@@ -136,18 +139,32 @@ async function createCard(openDraft) {
     const response = await fetch('/looks', {method: 'POST', body: form})
     if (!response.ok) throw Error(response.status)
     const {url, intent} = await response.json()
-    if (openDraft) {
-      // Same-tab navigation works after async rendering without a popup permission.
-      location.replace(local ? url : intent)
-      return
-    }
+    const target = local ? 'https://twitter.com/intent/tweet?text=My%20look%20in%20DCL%20Dresser' : intent
     $('#card').href = url
     $('#card').hidden = false
     $('#publish').hidden = true
-    $('#draft').href = intent
-    $('#draft').hidden = local
-    message.textContent = local ? 'Local card ready. Public hosting is required for X.' :
-      'Your link is ready. Review your post on X before publishing.'
+    $('#draft').href = target
+    $('#draft').hidden = false
+    const retry = $('#retry')
+    retry.hidden = false
+    retry.onclick = async () => {
+      try {
+        await copyAndOpenX(png, target)
+      } catch {
+        message.textContent = 'Clipboard unavailable. Download the PNG and drag it into your X draft.'
+      }
+    }
+    if (openDraft) {
+      message.textContent = 'Copying your photo…'
+      try {
+        await copyAndOpenX(png, target)
+      } catch {
+        $('#actions').hidden = false
+        message.textContent = 'Click Copy photo & open X to allow clipboard access.'
+      }
+    } else {
+      message.textContent = pasteHint(navigator)
+    }
   } catch (error) {
     $('#actions').hidden = false
     message.textContent = error.message === '429' ? 'Try again in a minute.' : 'Could not save your card. Try again or download the PNG.'

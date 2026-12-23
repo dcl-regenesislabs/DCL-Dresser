@@ -1,3 +1,4 @@
 .wrangler/
 !package-lock.json
 .dev.vars
+!draft.browser.js

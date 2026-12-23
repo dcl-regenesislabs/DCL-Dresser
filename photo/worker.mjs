@@ -1,4 +1,5 @@
 import studio from './index.html'
+import draftScript from './draft.browser.js'
 import { parseLookLink, xIntent } from '../src/lookLink.ts'
 
 const html = { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff' }
@@ -30,6 +31,7 @@ async function save(request, env, origin) {
 }
 
 function page(url, link) {
+  const intent = xIntent(url.startsWith('https://') ? url : '')
   const image = url + '.png'
   const safeLink = link.replaceAll('&', '&amp;')
   return `<!doctype html>
@@ -57,14 +59,26 @@ button{background:#342a46}p{color:#c9bfd7}input{width:95%}
 <body><img src="${image}" alt="Shared DCL Dresser outfit">
 <a href="${safeLink}">View in 3D</a><button id="copy">Copy outfit link</button>
 <a id="download" href="${image}" download="DCL-Dresser.png">Download PNG</a>
-<button id="attach">Download PNG &amp; open X</button>
-<p>For a photo attachment, drag the downloaded PNG into the X draft before posting.</p>
+<button id="attach">Copy photo &amp; open X</button>
+<span id="manual" hidden><a href="${intent}">Open X</a></span>
+<p id="hint" role="status"></p>
 <p>To try it on, paste the outfit link into Share → Try on in DCL Dresser.</p>
 <input hidden readonly aria-label="Outfit link" value="${safeLink}">
 <script>
-document.querySelector('#attach').onclick = () => {
-  document.querySelector('#download').click()
-  window.open('${xIntent(url)}', '_blank', 'noopener,noreferrer')
+${draftScript}
+const hint = document.querySelector('#hint')
+hint.textContent = pasteHint(navigator)
+document.querySelector('#attach').onclick = async () => {
+  try {
+    const photo = fetch('${image}').then(response => {
+      if (!response.ok) throw Error()
+      return response.blob()
+    })
+    await copyAndOpenX(photo, '${intent}')
+  } catch {
+    hint.textContent = 'Clipboard unavailable. Download the PNG and drag it into your X draft.'
+    document.querySelector('#manual').hidden = false
+  }
 }
 document.querySelector('#copy').onclick = async function () {
   const field = document.querySelector('input')
@@ -102,7 +116,7 @@ export default {
         // Keep local card generation available while the preview host is offline.
       }
     }
-    if (pathname === '/') return new Response(studio, { headers: html })
+    if (pathname === '/') return new Response(studio.replace('/* draft-script */', () => draftScript), { headers: html })
     const match = pathname.match(/^\/look\/([a-f0-9]{16})(\.png)?$/)
     if (!match) return missing()
     const [, id, extension] = match
