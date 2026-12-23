@@ -5,7 +5,7 @@ import { itemUrn, thumbnailUrl } from '../marketplaceApi'
 import { isCloseUp, rotateMirror, toggleCloseUp } from '../mirrorCamera'
 import { canRedo, canUndo, getLook, isComparing, isModified, redo, removeItem, resetToProfile, saveCurrentLook, toggleCompare, undo } from '../outfit'
 import { randomLook, rolling } from '../random'
-import { setPhotoMode, shareOnX } from '../share'
+import { setPhotoMode, openShare } from '../share'
 import { balance, refreshBalance } from '../balance'
 import { BuyList, PriceBar } from './OutfitPrice'
 import { Coin, amount } from './Price'
@@ -89,7 +89,7 @@ function ToolRail() {
       <Tool id="reset" label="Reset" disabled={!isModified()} onClick={resetToProfile} />
       <Divider />
       <Tool id="photo" label="Photo" onClick={() => setPhotoMode(true)} />
-      <Tool id="share-x" label="Share" onClick={shareOnX} />
+      <Tool id="share" label="Share" onClick={openShare} />
     </UiEntity>
   )
 }

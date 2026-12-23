@@ -1,7 +1,7 @@
-// Photo mode and sharing. Scenes cannot take screenshots, so photo mode hides the editor and
-// the player takes the picture with the Explorer's own camera. Sharing opens a prefilled post.
-import { openExternalUrl } from '~system/RestrictedActions'
-import { getLook } from './outfit'
+import { copyToClipboard, openExternalUrl } from '~system/RestrictedActions'
+import { lookLink, parseLookLink, xIntent } from './lookLink'
+import { itemUrn } from './marketplaceApi'
+import { getVisibleLook, wearLook } from './outfit'
 
 let photoMode = false
 
@@ -13,16 +13,44 @@ export function setPhotoMode(value: boolean): void {
   photoMode = value
 }
 
-/** The text of a post about the current outfit, within the 280 character limit */
-export function shareText(): string {
-  const worn = (getLook()?.items ?? []).filter((i) => i.marketPath && i.name)
-  const names = worn.slice(0, 3).map((i) => i.name)
-  const more = worn.length > names.length ? ` +${worn.length - names.length} more` : ''
-  const wearing = names.length > 0 ? ` Wearing ${names.join(', ')}${more}.` : ''
-  return `Trying on looks in DCL Dresser, inside Decentraland.${wearing} #Decentraland #DCLDresser`
+export let share: { link: string | null; message: string; input: string } | null = null
+
+export function openShare(): void {
+  const look = getVisibleLook()
+  // Strip individual NFT token IDs before sharing the outfit publicly.
+  const link = look && lookLink({ ...look, items: look.items.map((item) => ({ ...item, urn: itemUrn(item.urn) })) })
+  share = { link, message: link ? '' : 'No outfit available to share.', input: '' }
 }
 
-export function shareOnX(): void {
-  const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText())}`
-  openExternalUrl({ url }).catch((error) => console.error('[share] could not open the link', error))
+export function closeShare(): void {
+  share = null
+}
+
+export async function shareAction(action: 'copy' | 'preview' | 'x'): Promise<void> {
+  const dialog = share
+  if (!dialog?.link) return
+  dialog.message = ''
+  try {
+    if (action === 'copy') {
+      await copyToClipboard({ text: dialog.link })
+      dialog.message = '3D link copied!'
+    } else {
+      const url = action === 'x' ? xIntent(dialog.link) : dialog.link
+      const result = await openExternalUrl({ url })
+      if (!result.success) dialog.message = 'Link not opened. Try copying it instead.'
+    }
+  } catch {
+    dialog.message = action === 'copy' ? 'Copy failed. Open the preview to copy its URL.' : 'Could not open the link.'
+  }
+}
+
+export function importLook(value: string): void {
+  if (!share) return
+  const look = parseLookLink(value)
+  if (!look) {
+    share.message = 'Paste a complete 3D link from DCL Dresser.'
+    return
+  }
+  wearLook(look)
+  closeShare()
 }

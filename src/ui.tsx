@@ -12,6 +12,7 @@ import { contest } from './vote/client'
 import { AvatarColumn } from './ui/AvatarColumn'
 import { BodyTab } from './ui/BodyTab'
 import { CatalogTab } from './ui/CatalogTab'
+import { ShareDialog } from './ui/ShareDialog'
 import { Hud } from './ui/Hud'
 import { DetailsBar } from './ui/DetailsBar'
 import { HomeTab } from './ui/HomeTab'
@@ -187,6 +188,7 @@ function Root() {
       ) : null}
       {!open && !inPhotoMode() ? <Hud onOpen={() => setOpen(true)} /> : null}
       {!open && !inPhotoMode() && tipsSeen ? <VoteUi onDressUp={() => setOpen(true)} /> : null}
+      <ShareDialog />
     </UiEntity>
   )
 }
