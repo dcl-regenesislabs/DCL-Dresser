@@ -52,3 +52,9 @@ test('X post invites the reader to the Dresser World and links to the exact 3D o
   assert.doesNotMatch(text, /workers.dev|clipboard|paste|Ctrl|⌘|Borrá|Pegá/i)
   assert.equal(draft.searchParams.has('url'), false)
 })
+
+test('compact draft has a single World link and no wearable data', () => {
+  const text = new URL(xIntent()).searchParams.get('text')
+  assert.deepEqual(text.match(/https?:\/\/\S+/g), ['https://decentraland.org/play/?realm=pepino.dcl.eth'])
+  assert.ok(text.length < 110)
+})

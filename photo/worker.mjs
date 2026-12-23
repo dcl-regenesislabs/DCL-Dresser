@@ -6,7 +6,8 @@ const studioHtml = studio
   .replace('/* draft-script */', () => draftScript)
   .replaceAll('__WORLD_URL__', WORLD_URL)
   .replaceAll('__POST_TEXT__', POST_TEXT)
-  .replaceAll('__INTENT__', xIntent('__VIEWER_URL__'))
+  .replaceAll('__INTENT__', xIntent())
+  .replaceAll('__WITH_VIEWER__', xIntent('__VIEWER_URL__'))
 const html = { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff' }
 const cached = { 'Cache-Control': 'public, max-age=86400, immutable' }
 const missing = () => new Response('Look not found', { status: 404 })
@@ -32,11 +33,11 @@ async function save(request, env, origin) {
   await store.put(id + '.png', bytes)
   await store.put(id, link)
   const url = origin + '/look/' + id
-  return Response.json({ url, intent: xIntent(link) }, { status: 201 })
+  return Response.json({ url, intent: xIntent() }, { status: 201 })
 }
 
 function page(url, link) {
-  const intent = xIntent(link)
+  const intent = xIntent()
   const image = url + '.png'
   const safeLink = link.replaceAll('&', '&amp;')
   return `<!doctype html>

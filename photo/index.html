@@ -24,7 +24,9 @@ article a, #world {text-align:left;color:#ff97b1;padding:0;background:none;font-
 article a:hover,#world:hover{text-decoration:underline}
 #world{margin-top:24px}#draft{background:none;padding:0;font-size:14px;color:#ff97b1}
 summary{cursor:pointer;color:#c9bfd7;font-size:14px;margin-top:18px}
-details p{font-size:14px}
+details p,label{font-size:14px}
+label{display:flex;gap:9px;align-items:center;cursor:pointer}
+input[type=checkbox]{width:18px;height:18px;accent-color:#dd2251}
 [hidden]{display:none!important}
 @media(max-width:680px){main{grid-template-columns:1fr;gap:20px}figure{width:min(100%,34vh);margin:auto}h1{margin:6px 0 14px}}
 </style>
@@ -36,7 +38,7 @@ details p{font-size:14px}
     <article hidden>
       __POST_TEXT__
       <a href="__WORLD_URL__" target="_blank" rel="noopener noreferrer">Create yours in DCL Dresser ↗</a>
-      <a id="viewer" target="_blank" rel="noopener noreferrer">View my outfit in 3D ↗</a>
+      <a id="viewer" hidden target="_blank" rel="noopener noreferrer">View my outfit in 3D ↗</a>
     </article>
     <p role="status">Loading your avatar…</p>
     <form hidden><input required placeholder="Paste a DCL Dresser 3D link" aria-label="3D link"><button>Load outfit</button></form>
@@ -50,6 +52,7 @@ details p{font-size:14px}
       <details>
         <summary>Share this exact outfit in 3D</summary>
         <p id="info">Create a public page with your photo and a link to the 3D viewer. This is optional and separate from your X post.</p>
+        <label><input type="checkbox" id="include3d"> Include the long 3D link in my X post</label>
         <button id="copy3d">Copy 3D link</button>
         <button id="publish">Create public outfit page</button>
         <a id="card" hidden target="_blank" rel="noopener noreferrer">View outfit page ↗</a>
@@ -63,7 +66,13 @@ details p{font-size:14px}
 /* draft-script */
 const $ = selector => document.querySelector(selector)
 const frame = $('iframe'), photo = $('img'), message = $('[role=status]')
-const draftTemplate = $('#draft').href
+const compactDraft = $('#draft').href
+function updateDraft() {
+  const include = $('#include3d').checked
+  $('#viewer').hidden = !include
+  $('#draft').href = include ? '__WITH_VIEWER__'.replace('__VIEWER_URL__', encodeURIComponent(frame.src)) : compactDraft
+}
+$('#include3d').onchange = updateDraft
 const viewer = 'https://wearable-preview.decentraland.org'
 const local = ['localhost','127.0.0.1'].includes(location.hostname)
 let request, timer, png
@@ -104,7 +113,7 @@ window.addEventListener('message', async event => {
     photo.hidden = false
     $('#actions').hidden = $('article').hidden = false
     $('#card').hidden = true
-    $('details').open = false
+    $('details').open = $('#include3d').checked
     $('#publish').hidden = false
     $('#publish').textContent = local ? 'Preview local card' : 'Create public outfit page'
     $('#copy3d').textContent = 'Copy 3D link'
@@ -202,7 +211,8 @@ function load(link) {
   message.textContent = 'Loading your avatar…'
   frame.src = link
   $('#viewer').href = link
-  $('#draft').href = draftTemplate.replace('__VIEWER_URL__', encodeURIComponent(link))
+  $('#include3d').checked = false
+  updateDraft()
   timer = setTimeout(() => fail('Still loading. Try taking a photo when the avatar appears.'), 45000)
   return true
 }

@@ -23,7 +23,7 @@ async function copyAndOpenX(photo, intent, device = navigator) {
   }
   // Keep the photo here, even if a popup blocker requires a second click.
   const draft = new URL(intent)
-  const hint = '[Paste photo here (' + pasteKeys(device) + ') · Delete this line]'
-  draft.searchParams.set('text', hint + '\n\n' + draft.searchParams.get('text'))
+  const hint = '[Paste here: ' + pasteKeys(device) + ' · Delete line]'
+  draft.searchParams.set('text', hint + '\n' + draft.searchParams.get('text'))
   window.open(draft.href, '_blank', 'noopener,noreferrer')
 }

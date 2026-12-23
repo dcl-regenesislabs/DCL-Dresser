@@ -43,7 +43,7 @@ export function openShare(): void {
 }
 
 function shareUrl(link: string): string {
-  return photoPage ? photoPage + '#' + link : xIntent(link)
+  return photoPage ? photoPage + '#' + link : xIntent()
 }
 
 export async function postOnX(): Promise<void> {

@@ -66,9 +66,11 @@ export function parseLookLink(input: string): Look | null {
 }
 
 export const WORLD_URL = 'https://decentraland.org/play/?realm=pepino.dcl.eth'
-export const POST_TEXT = 'My look in DCL Dresser #Decentraland'
+export const POST_TEXT = 'My DCL Dresser look ✨ #Decentraland'
 
-export function xIntent(viewer: string): string {
-  const text = [POST_TEXT, 'Create yours: ' + WORLD_URL, 'View my outfit in 3D: ' + viewer].join('\n')
+export function xIntent(viewer?: string): string {
+  const lines = [POST_TEXT, 'Play: ' + WORLD_URL]
+  if (viewer) lines.push('3D: ' + viewer)
+  const text = lines.join('\n')
   return 'https://x.com/intent/tweet?text=' + encodeURIComponent(text)
 }

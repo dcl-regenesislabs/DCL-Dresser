@@ -22,9 +22,9 @@ for (const [platform, shortcut] of [['MacIntel', '⌘V'], ['Win32', 'Ctrl+V'], [
     assert.equal(opened.length, 1)
     assert.deepEqual(opened[0].slice(1), ['_blank', 'noopener,noreferrer'])
     const text = new URL(opened[0][0]).searchParams.get('text')
-    assert.ok(text.startsWith('[Paste photo here ('))
+    assert.ok(text.startsWith('[Paste here: '))
     assert.ok(text.split('\n')[0].includes(shortcut))
-    assert.ok(text.endsWith('\n\n' + new URL(intent).searchParams.get('text')))
+    assert.ok(text.endsWith('\n' + new URL(intent).searchParams.get('text')))
     device.clipboard.write = async () => { throw Error('denied') }
     await assert.rejects(copyAndOpenX(photo, intent, device), /denied/)
     assert.equal(opened.length, 1)
